@@ -59,7 +59,7 @@ void main(){
     // stone banding and grime so big walls are not flat
     alb*=.6+.5*texture2D(uNoise2,vec2(vUV.x/37.+seed,vUV.y/90.)).a;
     alb*=1.-.25*(1.-smoothstep(0.,.06+px.y,f.y))*(1.-glass);
-    glass=max(glass*.75,win*.6)*(1.-blown);
+    glass=max(glass*.75,win*.95)*(1.-blown);
     // floodlit crowns on some of the tall towers
     float crown=step(170.,vTop)*step(.55,h1)*smoothstep(vTop-26.,vTop-4.,vUV.y);
     em+=mix(vec3(1.,.93,.82),vec3(.6,.8,1.),step(.7,h2))*crown*.3*pw;
@@ -71,9 +71,9 @@ void main(){
   vec3 sun=uHazeWarm*max(dot(N,normalize(vec3(uSun.x,.22,uSun.z))),0.)*1.15*ao;
   sun+=uSunCol*uClear*max(dot(N,normalize(uSun+vec3(0.,.12,0.))),0.)*1.5*smoothstep(-10.,120.,vP.y);
   if(uSnow>0.){ float cover=roof?1.:smoothstep(.45,.8,texture2D(uNoise2,vec2(vUV.x,vUV.y)/23.+seed).a)*.55; alb=mix(alb,vec3(.62,.66,.7),cover*uSnow); em*=1.-cover*uSnow*.5; }
-  vec3 col=alb*(amb*1.9+sun+flashOn(vP,N)*2.4)+em;
+  vec3 col=alb*(amb*1.5+sun+flashOn(vP,N)*2.4)+em;
   // wet surfaces mirror the sky
-  vec3 R=reflect(-V,N); float fr=mix(.035,.09,glass)+(roof?.35:.75)*pow(1.-max(dot(N,V),0.),5.);
+  vec3 R=reflect(-V,N); float fr=mix(.035,.17,glass)+(roof?.35:.75)*pow(1.-max(dot(N,V),0.),5.);
   col+=skyFar(vec3(R.x,abs(R.y),R.z))*fr*mix(.55,1.5,glass);
   col+=flashOn(vP,R)*fr*mix(.4,1.4,glass);
   gl_FragColor=vec4(col,d);

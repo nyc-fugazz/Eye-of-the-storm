@@ -84,15 +84,15 @@ float waterLevel(vec2 xz){ return uWave.y+uBore.w*smoothstep(-200.,500.,xz.y-uBo
 
 // Storm swell. Used by the river, ships and floating cars, and mirrored in core/sea.js for the plane.
 export const WAVES = /* glsl */`
-const int NW=7;
-const vec4 WV[7]=vec4[7](vec4(.18,-.98,264.,.33),vec4(-.36,-.93,151.,.25),vec4(.55,-.83,83.,.19),vec4(-.1,-.99,52.,.12),vec4(.8,-.6,33.,.075),vec4(-.7,-.71,21.,.045),vec4(.38,.92,13.,.022));
+const int NW=5;
+const vec4 WV[5]=vec4[5](vec4(.18,-.98,264.,.33),vec4(-.36,-.93,151.,.25),vec4(.55,-.83,83.,.19),vec4(-.1,-.99,57.,.07),vec4(.8,-.6,37.,.03));
 float shoreDist(vec2 p){ vec2 uv=(p-uShoreRect.xy)/uShoreRect.zw; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 255.; return texture2D(uShore,uv).r*255.; }
 float waveScale(vec2 p){ float s=shoreDist(p); float open=smoothstep(uDmg.w*1.3,uDmg.z,distance(p,uCore.xy)); return uWave.x*(.05+.95*smoothstep(8.,215.,s))*mix(.5,1.,open); }
 // xyz: displacement, w: crest sharpness 0..1. 'cell' hides waves too small for the mesh.
 vec4 swell(vec2 p,float amp,float cell,out vec2 slope){
-  vec3 d=vec3(0.); slope=vec2(0.); float j=0.;
-  for(int i=0;i<NW;i++){ vec4 w=WV[i]; float k=6.28318/w.z, f=smoothstep(w.z*.5,w.z*.22,cell), a=w.w*amp*f, ph=k*dot(w.xy,p)-sqrt(9.81*k)*uTime*1.15+float(i)*1.7, s=sin(ph), c=cos(ph);
-    float q=min(.8,.75/(k*max(amp,.1)*2.2)); d.y+=a*s; d.xz+=w.xy*c*a*q; slope+=w.xy*k*a*c; j+=k*a*s*q*1.6; }
+  vec3 d=vec3(0.); slope=vec2(0.); float j=0.; vec4 pw=.5+.5*sin(vec4(p.x/310.+1.7*sin(p.y/530.),p.y/270.+1.9*sin(p.x/610.),(p.x+p.y)/390.+1.4*sin(p.x/440.),(p.x-p.y)/350.+1.3*sin(p.y/480.))+uTime*.05);
+  for(int i=0;i<NW;i++){ vec4 w=WV[i]; float k=6.28318/w.z, f=smoothstep(w.z*.5,w.z*.22,cell), a=w.w*amp*f, ph=k*dot(w.xy,p)-sqrt(9.81*k)*uTime*1.15+float(i)*1.7+pw[i-i/4*4]*(2.2+float(i)), s=sin(ph), c=cos(ph); a*=.55+.9*pw[(i+2)-(i+2)/4*4];
+    float q=min(.8,.75/(k*max(amp,.1)*2.2)); d.y+=a*s; d.xz+=w.xy*c*a*q; slope+=w.xy*k*a*c; if(i<3) j+=k*a*s*q*2.1; }
   float b=uBore.y/pow(cosh(clamp((p.y-uBore.x)/uBore.z,-6.,6.)),2.); d.y+=b*(.82+.3*sin(p.x/70.+uTime)); slope.y+=-2.*b*tanh(clamp((p.y-uBore.x)/uBore.z,-6.,6.))/uBore.z; j+=b*.05*smoothstep(uBore.x+70.,uBore.x-10.,p.y)*smoothstep(uBore.x-190.,uBore.x-90.,p.y)*1.1+b*.02;
   return vec4(d,clamp(j,0.,1.5));
 }

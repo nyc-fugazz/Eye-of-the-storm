@@ -42,13 +42,14 @@ export function buildWater(env, shared, quality) {
         vec3 col=deep*(1.-fr)+refl*fr;
         // breaking crests, trailing foam lace, and long streaks torn off by the wind
         vec2 wd=normalize(uWind+1e-4);
-        float streak=texture2D(uNoise2,vec2(dot(wp,wd)/210.,dot(wp,vec2(-wd.y,wd.x))/34.)+w/300.).a, lace=texture2D(uNoise2,wp/27.+w/60.).a*texture2D(uNoise2,wp.yx/11.).a;
-        float cap=smoothstep(.66,.86,b.b*.55+c.b*.33*fc+a.b*.22+(streak-.5)*.34+(far.a-.5)*.42)*mix(.75,.4,1.-fb);
-        float brk=smoothstep(.5,.95,sw.w+(b.b-.5)*.55+(c.b-.5)*.35)*smoothstep(.8,3.5,vAmp+uBore.y*.4*exp(-abs(p.y-uBore.x)/300.));
+        float streak=texture2D(uNoise2,vec2(dot(wp,wd)/210.,dot(wp,vec2(-wd.y,wd.x))/34.)+w/300.).a, lace=texture2D(uNoise2,wp/27.+w/60.).a*texture2D(uNoise2,mat2(.31,.95,-.95,.31)*wp/19.).a;
+        float fn=texture2D(uNoise2,wp/113.+w/140.).a*.6+texture2D(uNoise2,wp.yx/37.).a*.4; 
+        float cap=smoothstep(.66,.86,b.b*.3+fn*.32+c.b*.3*fc+a.b*.18+(streak-.5)*.34+(far.a-.5)*.42)*mix(.75,.4,1.-fb);
+        float brk=smoothstep(.5,.85,sw.w+(fn-.5)*1.5)*smoothstep(.8,3.5,vAmp+uBore.y*.4*exp(-abs(p.y-uBore.x)/300.));
         float wash=smoothstep(.16,.42,lace*(.55+wild)+streak*.18*wild)*wild*.38*smoothstep(.3,.62,far.a+(streak-.5)*.5);
         float near=smoothstep(46.,4.,shoreDist(p))*(1.-flood)*smoothstep(.5,3.,uWave.x)*(.35+.65*b.b);
         float foamA=clamp(max(cap*.8,brk)+wash+near*.7,0.,1.)*(1.-flood*.75);
-        vec3 foam=vec3(.75,.8,.82)*(uCloudLight*1.5+uSunCol*uClear*.35+flashOn(vP,vec3(0.,1.,0.)))*(.5+.8*texture2D(uNoise2,p/9.).a);
+        vec3 foam=vec3(.75,.8,.82)*(uCloudLight*1.5+uSunCol*uClear*.35+flashOn(vP,vec3(0.,1.,0.)))*(.35+1.1*texture2D(uNoise2,mat2(.8,.6,-.6,.8)*wp/71.).a*(.5+texture2D(uNoise2,wp/33.).a));
         col=mix(col,foam,foamA);
         col+=flashOn(vP,N)*(vec3(.02,.03,.03)+fr*.12);
         for(int i=0;i<2;i++){ vec3 L=normalize(uFlash[i].xyz-vP), H=normalize(L+V); col+=uFlashCol[i]*uFlash[i].w*pow(max(dot(N,H),0.),140.)*.22; }

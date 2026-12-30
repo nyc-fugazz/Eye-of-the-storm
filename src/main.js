@@ -91,7 +91,7 @@ async function boot() {
     const e = (r) => 1 - Math.exp(-dt * r), inCloud = THREE.MathUtils.smoothstep(flight.y, storm.cloudBase - 130, storm.cloudBase + 120) * (1 - W.eye);
     jolt *= Math.exp(-dt * 2.4); shake = W.turb * (.55 + .45 * wob(.31, 2)) + inCloud * .5 + flight.boost * .22 + jolt + mission.jolt * 1.6 + (mission.hull < 30 ? .35 : 0);
     pos.set(flight.x, flight.y + wob(1.9, 1) * .6 * shake, flight.z);
-    orion.root.position.copy(pos); orion.root.rotation.set(flight.pitch + wob(2.6, 4) * .015 * shake, -flight.heading, -flight.bank + wob(2.1, 7) * .042 * shake, 'YXZ'); orion.update(t, dt, flight, wob(3.7, 3) * shake, mission.engines, W.wall);
+    orion.root.position.copy(pos); orion.root.rotation.set(flight.pitch + wob(2.6, 4) * .015 * shake, -flight.heading, -flight.bank + wob(2.1, 7) * .042 * shake, 'YXZ'); orion.update(t, dt, flight, wob(3.7, 3) * shake, mission.engines, W.wall, env.uCloudLight.value, W.rain);
     env.uPlane.value.copy(pos);
 
     if (cut) { camH = flight.heading; camP = flight.pitch; camR = flight.bank; }

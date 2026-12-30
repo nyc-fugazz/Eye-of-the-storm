@@ -76,6 +76,7 @@ export class Pipeline {
     this.mFinal = pass({ uTex: { value: this.hdr.texture }, uBloom: { value: this.up[0].texture }, uTime: env.uTime, uAspect: { value: 2 }, uWet: { value: 1 }, uSpeed: { value: 0 }, uFade: { value: 0 }, uExpo: { value: 1 }, uCrack: { value: 0 }, uHurt: { value: 0 }, uStatic: { value: 0 }, uKind: { value: 0 } }, /* glsl */`
       varying vec2 vUv; uniform sampler2D uTex,uBloom; uniform float uTime,uAspect,uWet,uSpeed,uFade,uExpo,uCrack,uHurt,uStatic,uKind;
       vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
+      float R0(int i){ return .36; }
       // Rain on the camera glass: beads that land, sit, then blow outward.
       vec3 beads(vec2 p,float n,float life){
         vec2 id=floor(p*n), f=fract(p*n)-.5; vec3 r=h3(id+n); float t=uTime/life+r.z, k=floor(t), a=fract(t); vec3 q=h3(id+k*7.7+n*3.);
@@ -88,7 +89,7 @@ export class Pipeline {
         vec2 c=vUv-.5, p=vec2(c.x*uAspect,c.y); float r2=dot(p,p);
         vec3 b=beads(p,9.,5.5)+beads(p+3.7,17.,3.4); vec2 off=-b.xy*.03*uWet; off.x/=uAspect;
         // camera glass cracks once the airframe is badly hurt
-        float ck=0.; if(uCrack>.01){ for(int i=0;i<3;i++){ vec2 o=vec2(i==0?.62:i==1?-.7:.15,i==0?.3:i==1?-.25:.46), q=p-o; float r=length(q), a=atan(q.y,q.x), n=7.+float(i)*2.; float w=abs(fract(a/6.2832*n+.13*sin(r*19.+float(i)*3.)+.05*sin(r*61.))-.5)*r; float R=clamp(uCrack*3.-float(i),0.,1.)*.42; ck+=smoothstep(.0045,.001,w)*smoothstep(R,R*.4,r)*smoothstep(0.,.02,r); ck+=smoothstep(.003,.0,abs(r-R*.3-.01*sin(a*9.)))*step(.01,R)*.6; } off+=vec2(.006)*ck; }
+        float ck=0.; if(uCrack>.01){ for(int i=0;i<3;i++){ vec2 o=vec2(i==0?.62:i==1?-.7:.15,i==0?.3:i==1?-.25:.46), q=p-o; float r=length(q), a=atan(q.y,q.x), n=7.+float(i)*2.; float w=abs(fract(a/6.2832*n+.045*abs(fract(r*4.7+float(i)*.37)-.5)*4.+.02*abs(fract(r*17.)-.5)*4.)-.5)*r; w*=1.+4.*step(.62,fract(floor(a/6.2832*n)*.618+float(i)*.3))*step(R0(i)*.4,r); float R=clamp(uCrack*3.-float(i),0.,1.)*.36; ck+=smoothstep(.0024,.0004,w)*.8*smoothstep(R,R*.4,r)*smoothstep(0.,.02,r); ck+=smoothstep(.0022,.0,abs(r-R*(.2+.12*fract(floor(a/6.2832*n)*.37))))*step(.01,R)*.5; } off+=vec2(.006)*ck; }
         if(uStatic>.0){ off.x+=(h3(vec2(floor(vUv.y*90.),floor(uTime*24.))).x-.5)*.09*uStatic*uStatic; }
         vec2 uv=clamp(vUv+off,.001,.999); vec2 ca=c*r2*(.0014+.002*uSpeed);
         vec3 col=vec3(texture2D(uTex,uv+ca).r,texture2D(uTex,uv).g,texture2D(uTex,uv-ca).b);

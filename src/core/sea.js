@@ -1,5 +1,5 @@
 // CPU copy of the swell in render/env.js, so the plane can skim real wave crests.
-const WV = [[.18, -.98, 264, .33], [-.36, -.93, 151, .25], [.55, -.83, 83, .19], [-.1, -.99, 52, .12], [.8, -.6, 33, .075], [-.7, -.71, 21, .045]];
+const WV = [[.18, -.98, 264, .33], [-.36, -.93, 151, .25], [.55, -.83, 83, .19], [-.1, -.99, 57, .07], [.8, -.6, 37, .03]];
 export class Sea {
   constructor(city) { const g = city.meta.shoreGrid; Object.assign(this, { g, d: city.shore, x0: city.meta.bounds[0], z0: city.meta.bounds[2], amp: 1, level: 0, bore: [9e4, 0, 160, 0], t: 0, core: [0, 0] }); }
   shore(x, z) { const g = this.g, i = Math.floor((x - this.x0) / g.cell), j = Math.floor((z - this.z0) / g.cell); return i < 0 || j < 0 || i >= g.w || j >= g.h ? 255 : this.d[j * g.w + i]; }
