@@ -3,7 +3,7 @@ import { VESSELS, vesselAt } from '../render/props.js';
 const PICK = [11, 0, 3, 4, 6, 7], NAMES = ['Ferry Molly B', 'Ferry Kill Van', 'Barge crew', 'Tug Marjorie', 'Ferry North River', 'Tug Little Red'], LIMIT = 210, R = Math.random, RED = [1, .1, .05];
 export default {
   id: 'mayday', name: 'Mayday', line: 'Six crews adrift, firing flares. Drop each one a raft, low and close.',
-  fits: () => true,
+  fits: (s) => !s.wallMode, // nobody can see the crews once the dust lands
   start(m) { m.left = LIMIT; m.saved = 0; m.crews = PICK.map((v, i) => ({ v, name: NAMES[i], done: false, best: 1e9, flareT: 1 + i * 1.3, flare: null, p: { x: 0, z: 0 } })); return { x: -100, y: 170, z: 9700, heading: 0.06 }; },
   step(m, dt) {
     const f = m.flight, { fx, sea } = m; m.left -= dt;
