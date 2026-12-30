@@ -64,14 +64,14 @@ async function boot() {
 
   const audio = new Audio(), ui = createUI(STORMS, missionsFor, { pick: (id) => preview(id), fly: (id, j) => begin(id, j), again: () => begin(storm.id, mission.job.id), menu: () => toMenu() });
   const input = new Input(stage, ui), flight = new Flight(plane, city.area, new SafetyMap(meta, data.safe)), sea = new Sea(data), gov = new Governor(quality, apply);
-  const mission = new Mission({ storm, job: MISSIONS[0], flight, env, fx, ui, audio, city: town, sea, onCut: () => { pipe.frame = 0; cut = true; } });
+  const mission = new Mission({ storm, job: missionsFor(storm)[0], flight, env, fx, ui, audio, city: town, sea, onCut: () => { pipe.frame = 0; cut = true; } });
   let playing = false, cut = true, t = 0, fade = 0, hudT = 0, acc = 0, camH = 0, camP = 0, camR = 0, shake = 0, jolt = 0, slow = 1;
   bolts.onStrike = (d, b) => { audio.thunder(d, b); if (b && playing) mission.near2(d); if (b && d < 2600) jolt = Math.max(jolt, 1 - d / 2600); };
 
-  function setStorm(s, job = MISSIONS[0]) {
+  function setStorm(s, job = missionsFor(s)[0]) {
     if (pipe.stormId !== s.id) { pipe.setStorm(s); pipe.stormId = s.id; } storm = s; bolts.storm = s; bolts.next = 1.5;
     env.uSun.value.set(...s.lightDir).normalize(); env.uSunCol.value.set(...(s.colors.sun ?? [0, 0, 0])); env.uZenith.value.set(...s.colors.zenith); for (const i of [0, 1]) env.uFlashCol.value[i].set(...s.colors.flash);
-    env.uCore.value.set(s.core.x, s.core.z, 0, 0); env.uDmg.value.z = s.reach?.[0] ?? 2100; env.uDmg.value.w = s.reach?.[1] ?? 8800; env.uSnow.value = s.snow ?? 0; env.uClear.value = 0; precip.uKind.value = PRECIP[s.precip] ?? 0;
+    env.uCore.value.set(s.core.x, s.core.z, 0, 0); env.uDmg.value.z = s.reach?.[0] ?? 2100; env.uDmg.value.w = s.reach?.[1] ?? 8800; env.uSnow.value = s.snow ?? 0; fx.orbit.visible = !!s.funnel; env.uClear.value = 0; precip.uKind.value = PRECIP[s.precip] ?? 0;
     flight.start = s.start; flight.reset(); { const at = mission.reset(s, job); if (at) { flight.start = at; flight.reset(); } } camH = flight.heading; camP = camR = 0; cut = true; pipe.frame = 0; fade = 0;
   }
   const preview = (id) => { const s = STORMS.find((q) => q.id === id); if (s !== storm) setStorm(s); };
@@ -88,11 +88,11 @@ async function boot() {
     const live = playing && (mission.phase === 'in' || mission.phase === 'out'), stick = live ? input : CALM;
     mission.update(dt, playing); if (mission.phase === 'drop') mission.dropT += real;
     const W = mission.W, w = env.uWave.value; Object.assign(sea, { amp: w.x, level: w.y, t }); const bv = env.uBore.value; sea.bore[0] = bv.x; sea.bore[1] = bv.y; sea.bore[3] = bv.w;
-    fx.settle(dt, t, sea);
+    fx.settle(dt, t, sea, storm.core);
     flight.sea += (Math.max(sea.height(flight.x, flight.z), 0) - flight.sea) * Math.min(1, dt * 3);
     acc += dt; const H = 1 / 120; while (acc >= H) { flight.step(H, stick, mission.air); acc -= H; }
     const e = (r) => 1 - Math.exp(-dt * r), inCloud = THREE.MathUtils.smoothstep(flight.y, storm.cloudBase - 130, storm.cloudBase + 120) * (1 - W.eye);
-    jolt *= Math.exp(-dt * 2.4); shake = W.turb * (.55 + .45 * wob(.31, 2)) + inCloud * .5 + flight.boost * .22 + jolt + mission.jolt * 1.6 + (mission.hull < 30 ? .35 : 0) + mission.surf * .5;
+    jolt *= Math.exp(-dt * 2.4); shake = W.turb * (.55 + .45 * wob(.31, 2)) + inCloud * .5 + flight.boost * .22 + jolt + mission.jolt * 1.6 + (mission.hull < 30 ? .35 : 0) + mission.surf * .5 + (W.roar ?? 0) * .35;
     pos.set(flight.x, flight.y + wob(1.9, 1) * .6 * shake, flight.z);
     orion.root.position.copy(pos); orion.root.rotation.set(flight.pitch + wob(2.6, 4) * .015 * shake, -flight.heading, -flight.bank + wob(2.1, 7) * .042 * shake, 'YXZ'); orion.update(t, dt, flight, wob(3.7, 3) * shake, mission.engines, W.wall, env.uCloudLight.value, W.rain);
     env.uPlane.value.copy(pos);
@@ -119,13 +119,14 @@ async function boot() {
     lit += (C.light - lit) * k; set3(env.uHazeCold, L.hazeCold, lit * (1 + cl * .7)); set3(env.uHazeWarm, L.hazeWarm, Math.min(lit, 1) * (1 + cl * .6) * (1 - C.wall * .55)); set3(env.uCloudLight, L.cloudLight, lit);
     env.uSigma.value += (C.haze / (storm.visibility ?? 4300) - env.uSigma.value) * k; wind.set(C.wx, C.wz); env.uWind.value.lerp(wind, k); env.uScroll.value.addScaledVector(env.uWind.value, dt); env.uCore.value.z = (env.uCore.value.z + (storm.spin ?? 0) * dt) % 6.28318;
     precip.update(dt, delta, vel, env.uWind.value, storm.fall ?? 11, C.rain); const low = 1 - THREE.MathUtils.smoothstep(flight.y, 200, 620); fx.update(dt, delta, env.uWind.value, C.debris ?? Math.min(1, C.damage * low * 1.1) * (1 - C.eye));
+    { const c = env.uCore.value; c.x = storm.core.x; c.y = storm.core.z; c.w = storm.land ?? 0; const T = env.uTrail.value, g = mission; if (storm.trail && g.trail.length) for (let i = 0; i < 10; i++) { const p = g.trail[Math.min(i, g.trail.length - 1)]; T[i].set(p.x, p.z); } env.uTrailN.value = storm.trail ? Math.min(10, mission.trail.length) : 0; }
     env.uTime.value = t; env.uCam.value.copy(camera.position); water.userData.uYaw.value = Math.atan2(-camera.matrixWorld.elements[8] * -1, -camera.matrixWorld.elements[10] * -1) + Math.PI; { const d = camera.getWorldDirection(mk); water.userData.uYaw.value = Math.atan2(d.x, -d.z); fwd.set(d.x, 0, d.z).normalize(); }
     bolts.scale = (storm.lightning.quietEye ?? true) ? 1 - C.eye * .8 : 1; bolts.update(dt, camera.position, fwd); town.update(camera.position); props.update(camera.position, quality.reach);
 
     const f = env.uFlash.value, s = f[0].w > f[1].w ? f[0] : f[1]; bolt.color.setRGB(...L.flash); bolt.intensity = s.w * 2.6 + mission.zap * 9; bolt.position.set(s.x - pos.x, s.y - pos.y, s.z - pos.z).normalize().multiplyScalar(80).add(pos); bolt.target.position.copy(pos);
     const cv = env.uCloudLight.value, hv = env.uHazeCold.value, wv = env.uHazeWarm.value, sc = env.uSunCol.value; hemi.color.setRGB(cv.x, cv.y, cv.z).multiplyScalar(1.15); hemi.groundColor.setRGB(hv.x, hv.y, hv.z).multiplyScalar(.8); sun.color.setRGB(wv.x + sc.x * cl, wv.y + sc.y * cl, wv.z + sc.z * cl).multiplyScalar(2.1); sun.position.copy(env.uSun.value).multiplyScalar(100).setY(26 + cl * 14).add(pos); sun.target.position.copy(pos); front.environmentIntensity = lit;
     const F = pipe.mFinal.uniforms; fade += ((playing ? 1 : .55) - fade) * (1 - Math.exp(-real * 1.8)); F.uFade.value = fade; F.uSpeed.value = flight.boost; F.uExpo.value = (storm.exposure ?? 1) * (1 + C.wall * .55 - cl * .12) + mission.zap * 2.5; F.uWet.value = Math.min(1, C.rain * 1.3) * (storm.precip === 'rain' ? 1 : .25); F.uCrack.value += (THREE.MathUtils.smoothstep(100 - mission.hull, 62, 96) - F.uCrack.value) * Math.min(1, real * 5); F.uHurt.value = mission.hurtFlash * .8; F.uStatic.value = mission.phase === 'lost' ? Math.min(1, mission.lostT * .9) : 0;
-    audio.update({ speed01: (flight.speed - plane.cruise) / (plane.boost - plane.cruise), boost: flight.boost, turn: flight.bank, rain: C.rain, wind: C.wind, eye: C.eye, hull: mission.hull, engines: mission.engines.reduce((a, b) => a + b), surf: mission.surf, live: mission.phase === 'lost' ? 0 : playing ? 1 : .4 });
+    audio.update({ speed01: (flight.speed - plane.cruise) / (plane.boost - plane.cruise), boost: flight.boost, turn: flight.bank, rain: C.rain, wind: C.wind, eye: C.eye, hull: mission.hull, engines: mission.engines.reduce((a, b) => a + b), surf: Math.max(mission.surf, W.roar ?? 0), live: mission.phase === 'lost' ? 0 : playing ? 1 : .4 });
     renderer.info.reset(); if (!window.game?.dry) pipe.render(world, front, camera);
 
     if (playing) { const on = mission.phase === 'in' || mission.phase === 'out', q = on ? mission.job.target(mission) : null; if (q) mk.set(q.x, q.y, q.z).project(camera); ui.marker(mk, stage, q); }

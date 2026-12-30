@@ -1,7 +1,7 @@
 # Design log
 
 ## Where we are
-**Slice 0.1 (30 Dec 2026):** free flight over the Hudson in a dusk squall with the real skyline. Its one job is to find out whether the controls feel right on a phone.
+Two full storms (hurricane, tornado) and four mission types, playable on phone and laptop. PROGRESS.md has the running log and the exact next step.
 
 ## Decided
 | # | Decision | Why |
@@ -26,25 +26,35 @@
 | Lightning favours the Empire State Building, One WTC and Hudson Yards | True to life, and a great shot. Strikes only: no damage to towers |
 | Resolution scales itself to hold frame rate | Phones heat up and slow down |
 
+## Calls made overnight (30 Dec 2026, "don't ask me anything")
+| Call | Why |
+|---|---|
+| Storm first, then mission, then fly: two taps | Every storm can host several missions without a wall of buttons |
+| Missions are flying problems, never new buttons | One thumb plus boost is the whole control scheme |
+| **Ride the surge**: hold station on the crest of a 30 m surge from the harbor to the bridge | Boost finally has a job: the wave accelerates and you have to keep up |
+| **Mayday**: six drifting crews fire red flares; low, close passes drop a raft | Gives a reason to fly low in the dark, and a human stake |
+| **Intercept**: plant pods ahead of the tornado; three have to go up the funnel | You must predict it, not chase it |
+| **Into the core** stays, one version per storm | The flagship run |
+| Grade S to D from the job (70), airframe (20) and style (10); best kept on the device only | Replay value with no accounts or leaderboards |
+| Style callouts: skimming waves, close strikes, flat out through the wall | Rewards nerve. Never rewards flying near buildings |
+| Surge is 30 m and runs at plane speed in its mission | Not physical. A real surge is a few metres and slow. Chosen for spectacle, only in that mission |
+| Tornado runs 27 m/s, on a fixed track with wobble, and leaves a permanent scar | Damage needs memory or it heals behind the storm |
+| Tornado strips facades, windows, cranes, tanks and trees. No building falls | Hard rule 1 |
+| City guard rebuilt: it plans only turns the plane can really fly, with a wide margin for planning and a tighter one enforced | The old one could yank the plane up at 640 m/s. Now 75 m/s at worst in the same test |
+| Hurricane eye is 1.75 km across, far smaller than life | Keeps a run near three minutes |
+| Failure is "Signal lost" and static, never a shown crash | Tone, and hard rule 1 |
+| Dust storm will be built, stylised for New York | It is in the owner's build order, which settles the earlier pushback |
+| Every deploy must pass the flight tests and an emulated-touch run | Milestone 1 shipped with dead phone steering: a menu tap never released the joystick. Fixed the same night |
+
 ## Proposed, not decided
-- **The city goes dark as you near the core.** Blackouts spread block by block, so the lights are your distance gauge and the HUD can stay almost empty.
-- **The eye is the reward.** Noise drops out, light breaks through, you get about 30 seconds of calm to drop the probe, then must go back through the far eyewall.
-- **Damage changes how the plane flies and sounds**, instead of a health bar: a dead engine pulls to one side, ice makes it heavy, a cracked windshield spreads.
-- **Chase-crew radio** as the only story voice.
 - **Automatic replay clip** of the best ten seconds, framed like storm-chaser footage.
-- **Pushback, storm order:** finish the hurricane before starting a second storm. Five half-real storms would be weaker than one great one.
-- **Pushback, damage:** build it as a zone around the plane rather than citywide, or phones will not hold 30 fps.
-- **Pushback, dust storm:** real haboobs do not hit New York. Hold it for a Phoenix map.
 
-## Open questions
-1. How should the plane feel: heavy research aircraft, or quick and agile?
-2. What should failure be: limp home damaged, or lose the plane and restart?
-3. How long is one run: about 3 minutes, or 8 to 10?
-4. Dust storm: hold for a desert city, or stylise it for New York?
+## Open questions for the owner
+1. Does the plane feel right on your phone: too heavy, too twitchy, or good?
+2. What frame rate does the top-right readout show in the hurricane and near the tornado?
+3. Which mission do you replay, and which do you skip?
 
-## Known gaps in slice 0.1
-- Frame rate on a real iPhone is unmeasured.
-- No storm core, probe, damage, bridges, trees, cars or streets yet.
-- Facades are procedural; windows shimmer slightly at distance.
-- River waves are shading only, so the surface looks flat very low down.
-- The plane model is simple and needs a proper detail pass.
+## Known gaps
+- Frame rate on a real phone or laptop has never been measured.
+- Facades are procedural and look flat in the middle distance; streets are plain.
+- Low-rise blocks in New Jersey are simple boxes.

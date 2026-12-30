@@ -1,7 +1,7 @@
 // Two tiers, picked automatically. Add ?q=ultra or ?q=mobile to the link to force one.
 const TIERS = {
-  ultra: { name: 'Ultra', msaa: 4, volScale: .5, cloudSteps: 44, hazeSteps: 14, rain: 13000, streetLights: 1, cityFar: 9500, water: [220, 150], props: 1.5, reach: 1, debris: 520, bursts: 22, puffs: 260, funnelSteps: 26, scale: [.6, 1.5], start: 1.15, budget: [17.6, 21] },
-  mobile: { name: 'Mobile', msaa: 2, volScale: .34, cloudSteps: 22, hazeSteps: 9, rain: 5200, streetLights: .7, cityFar: 7000, water: [120, 96], props: 1, reach: 1, debris: 220, bursts: 12, puffs: 130, funnelSteps: 14, scale: [.75, 1.7], start: 1.25, budget: [19, 37] },
+  ultra: { name: 'Ultra', msaa: 4, volScale: .5, cloudSteps: 44, hazeSteps: 14, rain: 13000, streetLights: 1, cityFar: 9500, water: [220, 150], props: 1.5, reach: 1, debris: 520, bursts: 22, puffs: 260, funnelSteps: 30, scale: [.6, 1.5], start: 1.15, budget: [17.6, 21] },
+  mobile: { name: 'Mobile', msaa: 2, volScale: .34, cloudSteps: 22, hazeSteps: 9, rain: 5200, streetLights: .7, cityFar: 7000, water: [120, 96], props: 1, reach: 1, debris: 220, bursts: 12, puffs: 130, funnelSteps: 18, scale: [.75, 1.7], start: 1.25, budget: [19, 37] },
 };
 export function pickQuality() {
   const q = new URLSearchParams(location.search).get('q');

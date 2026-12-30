@@ -35,15 +35,16 @@ Build order: flight feel and the plane, hurricane, NYC and storm damage, tornado
 2. Phone steering is by dragging a finger, never by tilting the phone.
 
 ## Map of the code
-- `src/planes/`, `src/storms/`, `src/cities/`: data modules. A new plane, storm or city is a new file here.
-- `src/core/`: flight model (pure maths, tested in Node), input, quality tiers, sound, data loading.
-- `src/render/`: `pipeline.js` (frame order, clouds, post), `city.js`, `water.js`, `rain.js`, `lightning.js`, `env.js` (shared weather uniforms).
+- `src/planes/`, `src/storms/`, `src/cities/`, `src/missions/`: modules. A new plane, storm, city or mission is a new file here plus one line in its `index.js`. `src/missions/index.js` documents the mission interface.
+- `src/core/`: `flight.js` (flight model and city guard, pure maths), `mission.js` (runs any mission; wear, damage, scoring), `ui.js` (menus, HUD, debrief), `sea.js` (CPU copy of the swell; keep in step with `WAVES` in `env.js`), input, quality tiers, sound, data loading.
+- `src/render/`: `pipeline.js` (frame order, clouds, funnel, post), `city.js`, `props.js` (trees, cars, tanks, cranes, ships, bridges), `water.js`, `rain.js` (rain, snow, dust), `effects.js` (debris, blowouts, smoke, flares, parachute drops), `lightning.js`, `env.js` (shared weather uniforms and damage maths).
 - `public/data/*.pak`: baked city and noise. Rebuild with `tools/fetch_data.py`, `tools/bake_city.py`, `tools/bake_noise.py`.
 
 World frame: metres, +x east, +z south, y up, origin mid-Hudson off W 44th St. World materials write distance from camera into alpha; additive ones must use `DIST_BLEND` so they do not overwrite it.
 
 ## Commands
 - `npm install`, `npm run dev`, `npm test`, `npm run build`
-- `npm run deploy`: tests, builds, publishes to the `gh-pages` branch. Commit and push `main` too.
+- `node tools/review.mjs [storm] [scenes] [--laptop|--phone]`: screenshots. `node tools/playtest.mjs [storm] [mission]`: a bot flies every mission to the end. `node tools/touchtest.mjs <dir>`: menus and steering by emulated touch. All three need `npm run build` first.
+- `npm run deploy` runs the flight tests and the touch test and publishes nothing if either fails. Commit first, so the published label matches.
 - URL switches: `?q=ultra` or `?q=mobile` forces a tier; `?manual` exposes `window.game` and stops the loop, for screenshots.
 - Look at screenshots of any visual change before publishing. Headless Chromium renders in software, so it proves looks and logic, never frame rate. Frame rate comes from the readout at the top right on the owner's phone.

@@ -6,7 +6,7 @@ const R = Math.random, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.ler
 export class Mission {
   constructor(ctx) { Object.assign(this, ctx); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm, this.job); }
   reset(storm, job) {
-    Object.assign(this, { storm, job, closeT: -1, won: false, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, surf: 0, bonus: 0, skim: 0, skims: 0, wallT: 0, wallB: 0, ownBore: false, talkT: 0, core: storm.core });
+    Object.assign(this, { storm, job, closeT: -1, won: false, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, surf: 0, bonus: 0, skim: 0, skims: 0, wallT: 0, wallB: 0, ownBore: false, talkT: 0, trail: [], offset: storm.jobs?.[job.id]?.offset ?? 0, core: storm.core });
     this.fx.probe.visible = false; this.fx.reset(); storm.reset?.();
     const e = this.env; e.uBore.value.set(storm.bore ? storm.bore.z : 9e4, storm.bore ? storm.bore.height : 0, 85, storm.bore ? 1.1 : 0);
     return job.start(this) ?? null;
@@ -26,6 +26,8 @@ export class Mission {
     const { storm, flight: f, env, fx, W } = this; this.t += playing ? dt : dt * .15; const t = this.t;
     storm.tick?.(dt, t, this);
     storm.sample(f.x, f.y, f.z, t, W);
+    // A moving storm leaves a scar: the last ten waypoints of where it has been
+    if (storm.trail) this.scar();
     const gust = Math.sin(t * 1.9) * .5 + Math.sin(t * 3.7 + 1) * .3 + Math.sin(t * 7.3 + 2) * .2;
     const push = storm.push ?? .3; this.air.wx = W.wx * push; this.air.wz = W.wz * push; this.air.wy = gust * 8 * W.turb + (W.up ?? 0);
     this.near += (clamp(W.damage * 1.1 - .05, 0, 1) - this.near) * (1 - Math.exp(-dt));
@@ -52,6 +54,7 @@ export class Mission {
     const low = f.y - this.sea.height(f.x, f.z) < 34 && this.sea.shore(f.x, f.z) > 10; this.skim = low ? this.skim + dt : 0; if (this.skim > 2.5) { this.skim = -4; if (this.skims++ < 5) this.style('Skimming the waves', 6); }
     if (W.wall > .5) { this.wallT += dt; this.wallB += dt * f.boost; } else { if (this.wallT > 5 && this.wallB / this.wallT > .7) this.style('Flat out through the wall', 14); this.wallT = this.wallB = 0; }
   }
+  scar() { const { storm } = this; const T = this.trail, c = storm.core, l = T.at(-2); if (!T.length) T.push({ x: c.x, z: c.z }, { x: c.x, z: c.z }); else { Object.assign(T.at(-1), { x: c.x, z: c.z }); if (Math.hypot(c.x - l.x, c.z - l.z) > (T.length < 10 ? 480 : 1e9)) T.push({ x: c.x, z: c.z }); } }
   near2(d) { if (d < 900 && this.t > (this.closeT ?? -1)) { this.closeT = this.t + 12; this.style('Close strike', 5); } }
   /** What the storm does to the airframe. */
   wear(dt) {
@@ -85,7 +88,7 @@ export class Mission {
     // Transformers: a small red flash, then the big blue one, in a stuttering series
     if (storm.arcs !== 0) {
       const A = fx.uArc.value, C = fx.uArcC.value;
-      if ((this.arcT -= dt) < 0) { this.arcT = lerp(5, 1.3, this.near) * (.6 + R() * .9); for (let i = 0; i < 14; i++) { const [x, z] = ahead(450, 3300, 1.5); if (city.glowAt(x, z) > .2) { A.set(x, city.groundAt(x, z) + 14, z, 0); this.arcLife = 0; this.arcD = Math.hypot(x - f.x, z - f.z); this.audio.arc(this.arcD); break; } } }
+      if ((this.arcT -= dt) < 0) { this.arcT = (storm.land > .5 ? .5 : lerp(5, 1.3, this.near)) * (.6 + R() * .9); for (let i = 0; i < 14; i++) { const q = storm.land > .5 && R() < .8, a = R() * 6.28, r = 90 + R() * 420, [x, z] = q ? [this.core.x + Math.cos(a) * r, this.core.z + Math.sin(a) * r] : ahead(450, 3300, 1.5); if (city.glowAt(x, z) > .2) { A.set(x, city.groundAt(x, z) + 14, z, 0); this.arcLife = 0; this.arcD = Math.hypot(x - f.x, z - f.z); this.audio.arc(this.arcD); break; } } }
       this.arcLife += dt; const a = this.arcLife; let v = 0; if (a < .12) { v = .3; C.set(1, .3, .12); } else if (a < 1.9) { v = Math.exp(-(a - .12) * 1.5) * (.45 + .55 * Math.abs(Math.sin(a * 47) * Math.sin(a * 19))); C.set(.22, .72, 1); }
       A.w = v; const F = env.uFlash.value[2]; F.set(A.x, A.y + 30, A.z, v * 3.2); env.uFlashCol.value[2].copy(C);
     }

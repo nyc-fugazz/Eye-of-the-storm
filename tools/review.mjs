@@ -11,6 +11,9 @@ const SCENES = {
     midriver: { x: -150, y: 120, z: 3900, h: .2, t: 60, js: 'g.boltAt=2' }, wall: { x: 0, y: 260, z: 2700, h: .05, t: 75 }, eye: { x: 150, y: 420, z: 900, h: -.6, t: 95 }, probe: { x: 250, y: 620, z: 150, h: 0, t: 100, n: 44 }, streets: { x: 700, y: 330, z: 4300, h: .35, t: 110, js: 'g.boltAt=1' }, hurt: { x: 0, y: 300, z: -3500, h: .3, t: 140, js: 'g.mission.phase="out"; g.mission.hull=20', n: 34 },
     surge: { m: 'surge', x: -420, y: 88, z: 8960, h: .03, t: 10, n: 60 }, surge2: { m: 'surge', x: -780, y: 92, z: 6500, h: -.1, t: 34, js: 'g.env.uBore.value.x=6330', n: 60 }, surge3: { m: 'surge', x: -500, y: 100, z: 2300, h: .17, t: 80, js: 'g.env.uBore.value.x=2130', n: 60 }, mayday: { m: 'mayday', x: 60, y: 120, z: 8350, h: -.2, t: 12, n: 150 }, raft: { m: 'mayday', x: -470, y: 62, z: 7190, h: .12, t: 40, n: 82 },
   },
+  tornado: {
+first: { m: 'intercept', rel: [3000, 2.7], y: 230, t: 20 }, river: { m: 'intercept', rel: [1300, 2.5], y: 130, t: 70, n: 60 }, close: { m: 'intercept', rel: [900, 1.9], y: 150, t: 118, n: 50 }, midtown: { m: 'core', rel: [1500, 3.7], y: 420, t: 118, n: 40 }, scar: { m: 'core', rel: [1250, 4.0], y: 440, t: 175, n: 40 }, landfall: { m: 'core', rel: [900, 3.3], y: 400, t: 158, n: 40 }, foot: { m: 'intercept', rel: [650, 2.2], y: 80, t: 120, n: 34 }, ahead: { m: 'intercept', rel: [1600, .1], y: 110, t: 150, n: 40 },
+  },
 };
 export { SCENES };
 const storms = plain[0] ? [plain[0]] : Object.keys(SCENES), only = plain[1]?.split(',');
@@ -27,7 +30,7 @@ async function worker() {
     try {
       await p.goto(`http://localhost:4199/?manual&q=${j.q}&storm=${j.storm}`); await p.waitForFunction('window.gameReady', null, { timeout: 90000 });
       const r = await p.evaluate(({ storm, s }) => {
-        const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm, s.m); g.bolts.next = 1e9; g.boltAt = 0; if (s.x !== undefined) Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
+        const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm, s.m); g.bolts.next = 1e9; g.boltAt = 0; if (s.rel) { const w = {}, st = g.mission.storm, q = {}; for (let i = 0; i <= 60; i++) { g.mission.t = s.t * i / 60; st.tick(9, g.mission.t, g.mission); g.mission.scar?.(); } const [d, a] = s.rel; Object.assign(g.flight, { x: st.core.x + Math.sin(a) * d, z: st.core.z - Math.cos(a) * d, y: s.y, heading: a + Math.PI }); } if (s.x !== undefined) Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
         new Function('g', s.js ?? '')(g); g.cut(); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } g.dry = i < n - 20; const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
         g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null); const px = new Uint8Array(4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); T.push(0); const a = performance.now(); g.frame(1e-4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null);
         return { softwareMsPerFrame: Math.round(performance.now() - a), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, hull: +g.mission.hull.toFixed(0), y: Math.round(g.flight.y), phase: g.mission.phase };

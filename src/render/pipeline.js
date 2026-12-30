@@ -128,6 +128,13 @@ export class Pipeline {
       }
       vec3 flashIn(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<3;i++){ if(uFlash[i].w<=.002) continue; float r=distance(p,uFlash[i].xyz)/uFlashReach[i]; s+=uFlashCol[i]*uFlash[i].w*(5.*exp(-r/420.)+1.1*exp(-r/1700.)); } return s; }
       vec2 cyl(vec3 ro,vec3 rd,vec2 c,float R){ vec2 o=ro.xz-c; float a=dot(rd.xz,rd.xz)+1e-7,b=dot(o,rd.xz),q=b*b-a*(dot(o,o)-R*R); if(q<0.) return vec2(1e9,-1e9); q=sqrt(q); return vec2(-b-q,-b+q)/a; }
+      #ifdef FUNNEL
+      // The funnel is marched once, at the moment the ray passes it, whether that happens in clear air or in cloud.
+      void march(vec3 ro,vec3 rd,float j,inout vec2 fu,inout vec3 S,inout float T){
+        if(fu.y<=fu.x) return; float fs=(fu.y-fu.x)/float(FUNNEL_STEPS), FT=1.; vec3 FS=vec3(0.); vec3 hz=haze(rd)*.85; float air=exp(-fu.x*uSigma*1.15);
+        for(int k=0;k<FUNNEL_STEPS;k++){ vec3 fp=ro+rd*(fu.x+fs*(float(k)+j)); vec4 fd=stormFunnel(fp); if(fd.a>.0002){ float fa=1.-exp(-fd.a*fs); FS+=FT*fa*(mix(hz,fd.rgb,air)+flashIn(fp)*.35); FT*=1.-fa; if(FT<.02) break; } }
+        S+=T*FS; T*=FT; fu=vec2(1e9,-1e9); }
+      #endif
       void main(){
         vec3 rd=rayDir(vUv), ro=uCam; float D=texture2D(uWorld,vUv).a;
         float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uFrame*.61803399);
@@ -150,6 +157,9 @@ export class Pipeline {
             for(int i=0;i<CLOUD_STEPS;i++){
               float u=(float(i)+j)/float(CLOUD_STEPS); float t=len*mix(u,u*u,.65), dt=max(t-pt,1.); pt=t; t+=c0;
               vec3 p=ro+rd*t; float h=clamp((p.y-CB)/(CT-CB),0.,1.); vec3 sc=stormCloud(p,h); float d=cloud(p,sc,true);
+              #ifdef FUNNEL
+              if(t>fu.x) march(ro,rd,j,fu,S,T);
+              #endif
               if(d>.004){
                 float up=cloud(p+vec3(0.,130.,0.),sc,false)+cloud(p+vec3(0.,330.,0.),sc,false)*1.4;
                 vec3 q1=p+normalize(uSun)*vec3(1.,.6,1.)*300.; float side=cloud(q1,stormCloud(q1,h),false)*2.;
@@ -178,15 +188,15 @@ export class Pipeline {
               L=mix(L,TINT,clamp(sheet*.16,0.,.9));
               #endif
               #ifdef FUNNEL
-              if(fu.y>fu.x&&t>fu.x){ // tornado: march it once, in order, then carry on
-                float fl=fu.y-fu.x, fs=fl/float(FUNNEL_STEPS); vec3 FS=vec3(0.); float FT=1.;
-                for(int k=0;k<FUNNEL_STEPS;k++){ vec3 fp=ro+rd*(fu.x+fs*(float(k)+j)); vec4 fd=stormFunnel(fp); if(fd.a>.0002){ float fa=1.-exp(-fd.a*fs); vec3 fL=fd.rgb*(1.+0.*sunA)+flashIn(fp)*.35; FS+=FT*fa*fL; FT*=1.-fa; if(FT<.02) break; } }
-                S+=T*FS; T*=FT; fu=vec2(1e9,-1e9); }
+              if(t>fu.x) march(ro,rd,j,fu,S,T);
               #endif
               float a=1.-exp(-sg*dt); S+=T*a*L; T*=1.-a;
             }
           }
         }
+        #ifdef FUNNEL
+        if(T>.02) march(ro,rd,j,fu,S,T);
+        #endif
         if(!(S.r+S.g+S.b+T<1e4)) { S=vec3(0.); T=1.; } gl_FragColor=vec4(S,T);
       }`, { defines: { CLOUD_STEPS: quality.cloudSteps, HAZE_STEPS: quality.hazeSteps, RANGE: f(storm.cloudRange ?? 6500), ...(storm.funnel ? { FUNNEL: f(storm.funnel), FUNNEL_STEPS: quality.funnelSteps } : {}), ...(storm.tint ? { TINT: `vec3(${storm.tint.map(f)})` } : {}) } });
     this.frame = 0;

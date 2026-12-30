@@ -9,5 +9,6 @@
 import core from './core.js';
 import surge from './surge.js';
 import mayday from './mayday.js';
-export const MISSIONS = [core, surge, mayday];
+import intercept from './intercept.js';
+export const MISSIONS = [intercept, core, surge, mayday];
 export const missionsFor = (storm) => MISSIONS.filter((j) => j.fits(storm));

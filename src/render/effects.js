@@ -25,6 +25,17 @@ export function buildEffects(env, quality, worldTex, res) {
     fragmentShader: /* glsl */`${ENV}${LIT} varying vec3 vP,vN,vC; varying vec2 vQ; void main(){ float d=distance(vP,uCam); hide(d); if(length(max(abs(vQ)-.55-.4*hash21(floor(vQ*3.)+vC.xy*9.),0.))>.12) discard; vec3 N=normalize(vN); if(dot(N,uCam-vP)<0.) N=-N;
       vec3 c=vC*(mix(uHazeCold,uCloudLight*1.6,N.y*.5+.5)*2.+flashOn(vP,N)*2.)+pow(max(dot(reflect(normalize(vP-uCam),N),vec3(0.,1.,0.)),0.),12.)*uCloudLight*.8; gl_FragColor=vec4(inAir(c,vP,d),1.); }` }), 12);
 
+  // ---------- the tornado's own debris field: sheet metal, timber, trees and cars in orbit ----------
+  const nO = quality.debris, og = quadGeo(nO, { aSeed: 4 }); for (let i = 0; i < nO * 4; i++) og.attributes.aSeed.array[i] = Math.random();
+  const orbit = add(og, new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
+    vertexShader: /* glsl */`uniform vec3 uCam; uniform vec4 uCore; uniform float uTime; attribute vec4 aSeed; varying vec3 vP,vN,vC; varying vec2 vQ;
+      void main(){ float k=aSeed.w, h=fract(aSeed.y+uTime*(.012+.03*aSeed.x)), y=pow(h,1.7)*430.+4., R=mix(80.,330.,aSeed.x*aSeed.x)*(1.+h*.9)+30.*sin(uTime*.7+k*40.), a=aSeed.z*6.2832-uTime*(105./(R+45.))*(.85+.3*k); float g=y/600.;
+        vec3 c=vec3(uCore.x+70.*g*g+cos(a)*R,y,uCore.y-85.*g*g+sin(a)*R); float t=uTime*(2.+5.*fract(k*17.))+k*60.; vec3 X=normalize(vec3(cos(t),sin(t*.7),sin(t))), Y=normalize(cross(X,vec3(sin(t*.6),.4,cos(t*.8)))); vN=cross(X,Y); vQ=position.xy;
+        float big=step(.82,fract(k*57.)); vec2 s=mix(vec2(1.5,.7)+2.2*vec2(fract(k*31.),fract(k*77.)*.5),vec2(5.2,3.),big)*mix(.55,1.,uCore.w); s=max(s,vec2(.0017*distance(c,uCam))); s*=smoothstep(0.,.05,h)*smoothstep(1.,.8,h)*step(k,.35+.65*uCore.w); vP=c+X*position.x*s.x+Y*position.y*s.y;
+        float q=fract(k*91.); vC=q<.35?vec3(.3,.3,.29):q<.55?vec3(.04,.055,.025):q<.75?vec3(.14,.1,.06):q<.9?vec3(.06,.065,.07):vec3(.4,.3,.03); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: /* glsl */`${ENV}${LIT} varying vec3 vP,vN,vC; varying vec2 vQ; void main(){ float d=distance(vP,uCam); hide(d); if(length(max(abs(vQ)-.5-.45*hash21(floor(vQ*3.)+vC.xy*9.),0.))>.1) discard; vec3 N=normalize(vN); if(dot(N,uCam-vP)<0.) N=-N; float f=length(vP.xz-uCore.xy);
+      vec3 c=vC*(mix(uHazeCold,uCloudLight*1.6,N.y*.5+.5)*1.6+flashOn(vP,N)*2.); c=inAir(c,vP,d); gl_FragColor=vec4(c,1.); }` }), 12); orbit.visible = false;
+
   // ---------- blowouts: glass and cladding bursting off a facade ----------
   const NB = quality.bursts, PER = 70, bg = quadGeo(NB * PER, { aO: 4, aN: 4, aS: 4 }); { const s = bg.attributes.aS.array, o = bg.attributes.aO.array; for (let i = 0; i < s.length; i++) s[i] = Math.random(); for (let i = 3; i < o.length; i += 4) o[i] = -99; }
   add(bg, new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
@@ -74,7 +85,7 @@ export function buildEffects(env, quality, worldTex, res) {
     const ch = new THREE.Mesh(new THREE.SphereGeometry(4.2, 14, 6, 0, Math.PI * 2, 0, Math.PI * .42).scale(1, .8, 1).translate(0, 7.4, 0), M(0xff6a2b, .25)); g.add(raft, pod, ch); g.visible = false; g.traverse((o) => { o.frustumCulled = false; }); group.add(g); return { g, raft, pod, ch, on: false };
   });
   let di = 0;
-  const drop = (kind, x, y, z, vx, vz) => { const d = drops[di]; di = (di + 1) % drops.length; Object.assign(d, { on: true, kind, x, y, z, vx, vy: -6, vz, t: 0, wet: false }); d.raft.visible = kind === 'raft'; d.pod.visible = kind !== 'raft'; d.ch.visible = true; d.g.visible = true; return d; };
+  const drop = (kind, x, y, z, vx, vz) => { const d = drops[di]; di = (di + 1) % drops.length; Object.assign(d, { lift: null, live: false, on: true, kind, x, y, z, vx, vy: -6, vz, t: 0, wet: false }); d.raft.visible = kind === 'raft'; d.pod.visible = kind !== 'raft'; d.ch.visible = true; d.g.visible = true; return d; };
   // ---------- flares, strobes and searchlights: drawn with the world, so the water reflects them ----------
   const NL = 40, lg = quadGeo(NL, { aG: 4, aK: 4 }); let ln = 0;
   const lights = new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: env, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -85,11 +96,11 @@ export function buildEffects(env, quality, worldTex, res) {
 
   const off = uOff.value;
   return {
-    group, burst, puff, probe, chute, uArc, uArcC, lights, light, drop, drops,
+    group, burst, puff, probe, chute, uArc, uArcC, orbit, lights, light, drop, drops,
     reset() { for (const d of drops) { d.on = false; d.g.visible = false; } ln = 0; },
     /** Moves drops and sends this frame's lights to the GPU. Call after the mission has run. */
-    settle(dt, t, sea) {
-      for (const d of drops) { if (!d.on) continue; d.t += dt; const lv = Math.max(sea.height(d.x, d.z), 1); if (!d.wet) { const k = Math.min(1, Math.max(0, (d.t - .5) * 2)); d.ch.scale.set(.1 + k * .9, .3 + k * .7, .1 + k * .9); d.vy += ((k > 0 ? -17 : -60) - d.vy) * (1 - Math.exp(-dt * 2)); const e = Math.exp(-dt * (.5 + k)); d.vx *= e; d.vz *= e; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < lv) { d.wet = true; d.ch.visible = false; puff({ x: d.x, y: lv, z: d.z }, { x: 0, y: 14, z: 0 }, 9, 1.6, [.7, .74, .76]); } } else d.y = lv + .3; d.g.position.set(d.x, d.y, d.z); d.g.rotation.set(Math.sin(t * 1.3 + d.x) * .22, d.t * .3, Math.sin(t * 1.7 + d.z) * .22); const on = (t * 1.6 + d.x) % 1 < .16; light(d.x, d.y + 3.5, d.z, on ? 46 : 12, d.kind === 'raft' ? [1, .9, .7] : d.live ? [.2, 1, .5] : [1, .45, .1], on ? 3 : .25); }
+    settle(dt, t, sea, core) {
+      for (const d of drops) { if (!d.on) continue; d.t += dt; if (d.lift) { const l = d.lift; l.a -= dt * (2.6 - Math.min(1.6, d.y / 400)); l.r += (70 + d.y * .22 - l.r) * dt * .8; d.y += dt * 34; d.x = core.x + Math.cos(l.a) * l.r + d.y * .1; d.z = core.z + Math.sin(l.a) * l.r - d.y * .12; light(d.x, d.y, d.z, 60, [.2, 1, .5], (t * 4 + d.x) % 1 < .4 ? 3.2 : 1); d.g.position.set(d.x, d.y, d.z); d.g.rotation.set(t * 3, t * 5, t * 2); if (d.y > 620) { d.on = false; d.g.visible = false; } continue; } const lv = Math.max(sea.height(d.x, d.z), 1); if (!d.wet) { const k = Math.min(1, Math.max(0, (d.t - .5) * 2)); d.ch.scale.set(.1 + k * .9, .3 + k * .7, .1 + k * .9); d.vy += ((k > 0 ? -17 : -60) - d.vy) * (1 - Math.exp(-dt * 2)); const e = Math.exp(-dt * (.5 + k)); d.vx *= e; d.vz *= e; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < lv) { d.wet = true; d.ch.visible = false; puff({ x: d.x, y: lv, z: d.z }, { x: 0, y: 14, z: 0 }, 9, 1.6, [.7, .74, .76]); } } else d.y = lv + .3; d.g.position.set(d.x, d.y, d.z); d.g.rotation.set(Math.sin(t * 1.3 + d.x) * .22, d.t * .3, Math.sin(t * 1.7 + d.z) * .22); const on = (t * 1.6 + d.x) % 1 < .16; light(d.x, d.y + 3.5, d.z, on ? 46 : 12, d.kind === 'raft' ? [1, .9, .7] : d.live ? [.2, 1, .5] : [1, .45, .1], on ? 3 : .25); }
       for (let i = ln; i < NL; i++) lg.attributes.aK.array[i * 4 + 3] = 0; lg.attributes.aG.needsUpdate = lg.attributes.aK.needsUpdate = true; ln = 0;
     },
     update(dt, camDelta, wind, debris) {
