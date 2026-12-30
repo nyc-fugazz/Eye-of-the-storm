@@ -1,0 +1,76 @@
+{
+ "dust": {
+  "dust-open-laptop.jpg": {
+   "softwareMsPerFrame": 4320,
+   "calls": 153,
+   "tris": 437415,
+   "hull": 100,
+   "y": 330,
+   "phase": "in"
+  },
+  "dust-film-laptop.jpg": {
+   "softwareMsPerFrame": 5953,
+   "calls": 293,
+   "tris": 802422,
+   "hull": 100,
+   "y": 300,
+   "phase": "done"
+  },
+  "dust-city-laptop.jpg": {
+   "softwareMsPerFrame": 4228,
+   "calls": 288,
+   "tris": 664180,
+   "hull": 100,
+   "y": 420,
+   "phase": "in"
+  }
+ },
+ "h": {
+  "hurricane-surge2-phone.jpg": {
+   "softwareMsPerFrame": 1225,
+   "calls": 256,
+   "tris": 941188,
+   "hull": 100,
+   "y": 113,
+   "phase": "in"
+  },
+  "hurricane-battery-phone.jpg": {
+   "softwareMsPerFrame": 1320,
+   "calls": 259,
+   "tris": 1058205,
+   "hull": 100,
+   "y": 172,
+   "phase": "in"
+  }
+ },
+ "blizzard": {
+  "blizzard-white-laptop.jpg": {
+   "softwareMsPerFrame": 3937,
+   "calls": 304,
+   "tris": 759608,
+   "hull": 99,
+   "y": 260,
+   "phase": "in"
+  }
+ },
+ "derecho": {
+  "derecho-shelf-laptop.jpg": {
+   "softwareMsPerFrame": 5225,
+   "calls": 252,
+   "tris": 726184,
+   "hull": 100,
+   "y": 199,
+   "phase": "in"
+  }
+ },
+ "tornado": {
+  "tornado-landfall-laptop.jpg": {
+   "softwareMsPerFrame": 5822,
+   "calls": 278,
+   "tris": 793873,
+   "hull": 100,
+   "y": 400,
+   "phase": "in"
+  }
+ }
+}

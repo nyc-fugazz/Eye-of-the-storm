@@ -12,15 +12,18 @@ const SCENES = {
     surge: { m: 'surge', x: -420, y: 88, z: 8960, h: .03, t: 10, n: 60 }, surge2: { m: 'surge', x: -780, y: 92, z: 6500, h: -.1, t: 34, js: 'g.env.uBore.value.x=6330', n: 60 }, surge3: { m: 'surge', x: -500, y: 100, z: 2300, h: .17, t: 80, js: 'g.env.uBore.value.x=2130', n: 60 }, mayday: { m: 'mayday', x: 60, y: 120, z: 8350, h: -.2, t: 12, n: 150 }, raft: { m: 'mayday', x: -470, y: 62, z: 7190, h: .12, t: 40, n: 82 },
   },
   tornado: {
+    film: { m: 'core', x: 0, y: 260, z: 0, rel: [900, 2.4], h: 0, t: 90, n: 24, after: "g.mission.phase='done'; g.cine.open(false)" }, wing: { m: 'core', x: 0, y: 260, z: 0, rel: [900, 1.4], h: 0, t: 90, n: 24, after: "g.mission.phase='done'; g.cine.shot=2; g.cine.t=99" },
 first: { m: 'intercept', rel: [3000, 2.7], y: 230, t: 20 }, river: { m: 'intercept', rel: [1300, 2.5], y: 130, t: 70, n: 60 }, close: { m: 'intercept', rel: [900, 1.9], y: 150, t: 118, n: 50 }, midtown: { m: 'core', rel: [1500, 3.7], y: 420, t: 118, n: 40 }, scar: { m: 'core', rel: [1250, 4.0], y: 440, t: 175, n: 40 }, landfall: { m: 'core', rel: [900, 3.3], y: 400, t: 158, n: 40 }, foot: { m: 'intercept', rel: [650, 2.2], y: 80, t: 120, n: 34 }, ahead: { m: 'intercept', rel: [1600, .1], y: 110, t: 150, n: 40 },
   },
   blizzard: {
     river: { m: 'core', x: -550, y: 190, z: 4600, h: .08, t: 20 }, white: { m: 'core', x: 200, y: 260, z: 900, h: .15, t: 60, js: 'g.mission.ice=.85; g.boltAt=1' }, heli: { m: 'escort', x: 1000, y: 180, z: -2300, h: 2.98, t: 60, n: 60, js: 'const h=g.mission.h; h.x=1060; h.z=-2180; h.y=186; h.a=2.98; h.vz=88; h.vx=14; g.mission.got=true' }, midtown: { m: 'core', x: 1500, y: 430, z: 3300, h: .15, t: 40 }, pad: { m: 'escort', x: -900, y: 150, z: 5700, h: 2.9, t: 180, n: 60, js: 'const h=g.mission.h; h.x=-900; h.z=5850; h.y=150; h.a=2.9; h.vz=85; h.vx=20; g.mission.got=true' }, ice: { m: 'mayday', x: -1150, y: 60, z: 5600, h: .1, t: 30 },
   },
   dust: {
+    open: { m: 'skim', x: -1700, y: 330, z: 5900, h: -.12, t: 2, n: 24, after: 'g.cine.intro=3' }, film: { m: 'core', x: 300, y: 300, z: 4200, h: -.1, t: 60, n: 24, after: "g.mission.phase='done'; g.cine.open(false)" },
     face: { m: 'skim', x: -1500, y: 330, z: 5000, h: -.75, t: 12, n: 40 }, run: { m: 'skim', x: -620, y: 340, z: 1700, h: .22, t: 52, n: 60 }, city: { m: 'core', x: 1700, y: 420, z: 2300, h: -1.0, t: 60, n: 30 }, inside: { m: 'core', x: -900, y: 260, z: 1200, h: -1.2, t: 75, n: 40 }, eats: { m: 'mayday', x: 200, y: 160, z: -900, h: -2.6, t: 85, n: 30 },
   },
   derecho: {
+    film: { m: 'core', x: -900, y: 230, z: 5200, h: -.2, t: 60, n: 24, after: "g.mission.phase='done'; g.cine.open(false)" },
     shelf: { m: 'strikes', x: -1000, y: 200, z: 6900, h: -.55, t: 45, n: 40, js: 'g.boltAt=1' }, under: { m: 'core', x: -900, y: 210, z: 4600, h: -.75, t: 95, n: 30 }, hunt: { m: 'strikes', x: -700, y: 180, z: 3600, h: .1, t: 60, n: 60, js: 'g.mission.q={x:-560,z:2700,t:8,life:12,y:640}' }, behind: { m: 'core', x: 300, y: 330, z: 3300, h: .5, t: 150, n: 30, js: 'g.boltAt=2' }, city: { m: 'core', x: 2100, y: 460, z: 3400, h: -.9, t: 95, n: 30 },
   },
 };
@@ -40,7 +43,7 @@ async function worker() {
       await p.goto(`http://localhost:4199/?manual&q=${j.q}&storm=${j.storm}`); await p.waitForFunction('window.gameReady', null, { timeout: 90000 });
       const r = await p.evaluate(({ storm, s }) => {
         const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm, s.m); g.bolts.next = 1e9; g.boltAt = 0; if (s.rel) { const w = {}, st = g.mission.storm, q = {}; for (let i = 0; i <= 60; i++) { g.mission.t = s.t * i / 60; st.tick(9, g.mission.t, g.mission); g.mission.scar?.(); } const [d, a] = s.rel; Object.assign(g.flight, { x: st.core.x + Math.sin(a) * d, z: st.core.z - Math.cos(a) * d, y: s.y, heading: a + Math.PI }); } if (s.x !== undefined) Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
-        new Function('g', s.js ?? '')(g); g.cut(); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } g.dry = i < n - 20; const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
+        new Function('g', s.js ?? '')(g); g.cut(); new Function('g', s.after ?? '')(g); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } g.dry = i < n - 20; const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
         g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null); const px = new Uint8Array(4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); T.push(0); const a = performance.now(); g.frame(1e-4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null);
         return { softwareMsPerFrame: Math.round(performance.now() - a), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, hull: +g.mission.hull.toFixed(0), y: Math.round(g.flight.y), phase: g.mission.phase };
       }, j);

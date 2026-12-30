@@ -151,7 +151,7 @@ export class Pipeline {
         fu=cyl(ro,rd,uCore.xy,FUNNEL); fu.x=max(fu.x,0.); fu.y=min(fu.y,maxD); if(rd.y>0.) fu.y=min(fu.y,(CB+260.-ro.y)/rd.y); if(rd.y<0.&&ro.y>CB+260.) fu.x=max(fu.x,(CB+260.-ro.y)/rd.y);
         #endif
         #ifdef WALL
-        f0=0.; f1=hasC?min(c0,maxD):maxD; above=false; // a wall that stands on the ground: clear air first, then the wall
+        f0=0.; f1=min(c0,maxD); above=false; // a wall that stands on the ground: clear air first, then the wall
         #endif
         for(int seg=0;seg<2;seg++){
           bool doCloud=(seg==0)==above;
@@ -208,6 +208,9 @@ export class Pipeline {
             }
           }
         }
+        #ifdef WALL
+        { float k=exp(-max(maxD-(hasC?c1:f1),0.)*uSigma*.2); S+=T*(1.-k)*hz; T*=k; } // clear air beyond the wall
+        #endif
         #ifdef FUNNEL
         if(T>.02) march(ro,rd,j,fu,S,T);
         #endif

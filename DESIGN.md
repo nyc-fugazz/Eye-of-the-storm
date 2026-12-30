@@ -50,6 +50,9 @@ All five storms and seven mission types, playable on phone and laptop. PROGRESS.
 | **Strike hunter**: charge glows blue before each strike; be close when it goes, not under it | Turns lightning from decoration into the target |
 | No Mayday in the dust storm | Once the wall lands nobody can see the crews. It was luck, not skill |
 | Dust wall is about a mile high, and the derecho fires far more lightning than life | Spectacle first. The shapes follow real photos |
+| Missions open with a sweep round the nose; menu and debrief use rotating film shots. Steering works from the first frame | The plane and the storm deserve to be seen from somewhere other than behind |
+| City lights dim in the daylight storms; walls get real masonry and glass types | Even glitter on every tower was the most fake thing on screen |
+| If a phone still struggles at the lowest resolution, city distance and cloud detail step down, then come back | Real frame rate is unknown, so the game has to find its own level |
 | Every deploy must pass the flight tests and an emulated-touch run | Milestone 1 shipped with dead phone steering: a menu tap never released the joystick. Fixed the same night |
 
 ## Proposed, not decided
@@ -62,5 +65,5 @@ All five storms and seven mission types, playable on phone and laptop. PROGRESS.
 
 ## Known gaps
 - Frame rate on a real phone or laptop has never been measured.
-- Facades are procedural and look flat in the middle distance; streets are plain.
+- Streets are plain dark ground with lamps: no lanes or crossings, and few cars seen from low down.
 - Low-rise blocks in New Jersey are simple boxes.

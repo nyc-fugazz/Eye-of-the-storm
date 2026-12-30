@@ -29,7 +29,17 @@ Frame rates in `reviews/` come from a software renderer in the build machine. Th
 - Scores (own judgement): realism 8, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device. Phone scenes draw 540k to 750k triangles in these storms.
 - Looks fake: buildings up close and in the middle distance, plain streets, dust interior still a bit flat.
 
-## Next
-1. City realism: facades, rooftops and streets. It is now the weakest thing on screen in every storm.
-2. Phone performance: cut triangles and cloud cost before anything else is added.
-3. Automatic replay clip after a run; radio lines that overlap in the short core missions.
+### 30 Dec 2026, milestone 4: the city and the camera
+- Facades rebuilt: brick, limestone, white brick and four kinds of glass, piers, cornices, lights grouped by floor. Rooftops have plant and shadows.
+- Film camera for mission openings, menu and debrief. It exposed upside-down lettering on the plane and a seam in the dust sky; both fixed.
+- Performance has a second stage once resolution bottoms out (tests/quality.test.js, simulated frame times only).
+- Bot check of all 14 storm and mission pairs: a skilled bot wins every one, a hands-off plane wins none. Dust core was too hard after its core moved; wear eased, then 4 wins in 4.
+- Scores (own judgement): realism 8.5, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device.
+- Looks fake: streets, New Jersey low-rise blocks, dust interior a bit flat, a dark patch in hurricane cloud during close lightning.
+
+## Next (pick up here)
+1. Read the owner's answers to the three questions in DESIGN.md. Real phone frame rate comes first: if it is under 30, cut triangles (hurricane phone scenes draw 0.8M to 0.95M).
+2. Streets: lanes, crossings, wet reflections, more moving headlights.
+3. Tornado scar should read from the air: darker, visibly wrecked blocks along its track.
+4. Automatic replay of the best moment, using `src/core/cine.js`.
+5. More missions: fly through the East River bridges in the derecho; a night hurricane.

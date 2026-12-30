@@ -6,7 +6,7 @@ export default {
   core, normal: N, front: S0, start: { x: -950, y: 260, z: 7900, heading: -0.1 },
   coreRadius: 420, escapeRadius: 3300, wallAt: 2300,
   cloudBase: 900, cloudTop: 1500, cloudFloor: -60, cloudDensity: 0.013, cloudRange: 1900, wallMode: true, visibility: 9000, exposure: .92, clearSky: .9,
-  lightDir: [0.80, 0.24, 0.50], spin: 0, reach: [0, 420], damage: .42, build: 60, blackout: .8, push: .3, wearRate: .95, fall: .8, surge: .1, waves: 2.2, precip: 'dust', dustTint: [1.55, .92, .5],
+  lightDir: [0.80, 0.24, 0.50], spin: 0, reach: [0, 420], damage: .42, build: 60, blackout: .8, push: .3, wearRate: .6, fall: .8, surge: .1, waves: 2.2, precip: 'dust', dustTint: [1.55, .92, .5],
   colors: { hazeCold: [0.22, 0.2, 0.175], hazeWarm: [0.62, 0.42, 0.22], zenith: [0.05, 0.08, 0.13], cloudLight: [0.25, 0.22, 0.19], flash: [1.0, 0.82, 0.66], sun: [1.75, 1.12, 0.62] },
   lightning: { every: [3, 9], boltShare: 0.25, landmarkShare: 0.2 }, arcs: 1,
   jobs: { core: { name: 'Into the wall', line: 'Fly blind to the heart of it, drop the probe, and find daylight again.' } },

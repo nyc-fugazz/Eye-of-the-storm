@@ -36,7 +36,7 @@ Build order: flight feel and the plane, hurricane, NYC and storm damage, tornado
 
 ## Map of the code
 - `src/planes/`, `src/storms/`, `src/cities/`, `src/missions/`: modules. A new plane, storm, city or mission is a new file here plus one line in its `index.js`. `src/missions/index.js` documents the mission interface.
-- `src/core/`: `flight.js` (flight model and city guard, pure maths), `mission.js` (runs any mission; wear, damage, scoring), `ui.js` (menus, HUD, debrief), `sea.js` (CPU copy of the swell; keep in step with `WAVES` in `env.js`), input, quality tiers, sound, data loading.
+- `src/core/`: `flight.js` (flight model and city guard, pure maths), `mission.js` (runs any mission; wear, damage, scoring), `ui.js` (menus, HUD, debrief), `cine.js` (opening sweep, menu and debrief shots), `sea.js` (CPU copy of the swell; keep in step with `WAVES` in `env.js`), input, quality tiers, sound, data loading.
 - `src/render/`: `pipeline.js` (frame order, clouds, funnel, post), `city.js`, `props.js` (trees, cars, tanks, cranes, ships, bridges), `water.js`, `rain.js` (rain, snow, dust), `effects.js` (debris, blowouts, smoke, flares, parachute drops), `lightning.js`, `env.js` (shared weather uniforms and damage maths).
 - `public/data/*.pak`: baked city and noise. Rebuild with `tools/fetch_data.py`, `tools/bake_city.py`, `tools/bake_noise.py`.
 

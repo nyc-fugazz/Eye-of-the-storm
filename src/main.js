@@ -5,6 +5,7 @@ import { Flight, SafetyMap } from './core/flight.js';
 import { Sea } from './core/sea.js';
 import { Mission } from './core/mission.js';
 import { Input } from './core/input.js';
+import { Cine } from './core/cine.js';
 import { Audio } from './core/audio.js';
 import { pickQuality, Governor } from './core/quality.js';
 import { createUI } from './core/ui.js';
@@ -65,6 +66,7 @@ async function boot() {
   const audio = new Audio(), ui = createUI(STORMS, missionsFor, { pick: (id) => preview(id), fly: (id, j) => begin(id, j), again: () => begin(storm.id, mission.job.id), menu: () => toMenu() });
   const input = new Input(stage, ui), flight = new Flight(plane, city.area, new SafetyMap(meta, data.safe)), sea = new Sea(data), gov = new Governor(quality, apply);
   const mission = new Mission({ bolts, storm, job: missionsFor(storm)[0], flight, env, fx, ui, audio, city: town, sea, onCut: () => { pipe.frame = 0; cut = true; } });
+  const cine = new Cine(flight, sea);
   let playing = false, cut = true, t = 0, fade = 0, hudT = 0, acc = 0, camH = 0, camP = 0, camR = 0, shake = 0, jolt = 0, slow = 1;
   bolts.onStrike = (d, b) => { audio.thunder(d, b); if (b && playing) mission.near2(d); if (b && d < 2600) jolt = Math.max(jolt, 1 - d / 2600); };
 
@@ -74,9 +76,9 @@ async function boot() {
     env.uCore.value.set(s.core.x, s.core.z, 0, 0); env.uDmg.value.z = s.reach?.[0] ?? 2100; env.uDmg.value.w = s.reach?.[1] ?? 8800; env.uSnow.value = s.snow ?? 0; fx.orbit.visible = !!s.funnel; env.uClear.value = 0; precip.uKind.value = PRECIP[s.precip] ?? 0;
     flight.start = s.start; flight.reset(); { const at = mission.reset(s, job); if (at) { flight.start = at; flight.reset(); } } camH = flight.heading; camP = camR = 0; cut = true; pipe.frame = 0; fade = 0;
   }
-  const preview = (id) => { const s = STORMS.find((q) => q.id === id); if (s !== storm) setStorm(s); };
-  function begin(id, job) { audio.start(); const s = STORMS.find((q) => q.id === id); setStorm(s, missionsFor(s).find((j) => j.id === job) ?? missionsFor(s)[0]); playing = true; input.clear(); ui.playing(true); }
-  function toMenu() { playing = false; setStorm(storm); ui.playing(false); }
+  const preview = (id) => { const s = STORMS.find((q) => q.id === id); if (s !== storm) { setStorm(s); cine.open(false); } };
+  function begin(id, job) { audio.start(); const s = STORMS.find((q) => q.id === id); setStorm(s, missionsFor(s).find((j) => j.id === job) ?? missionsFor(s)[0]); playing = true; cine.open(true); input.clear(); ui.playing(true); }
+  function toMenu() { playing = false; cine.open(false); setStorm(storm); ui.playing(false); }
 
   const pos = new THREE.Vector3(), prevCam = new THREE.Vector3(), fwd = new THREE.Vector3(), vel = new THREE.Vector3(), delta = new THREE.Vector3(), look = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), wind = new THREE.Vector2(), C = {}, mk = new THREE.Vector3();
   const wob = (s, o) => Math.sin(t * s + o) * .5 + Math.sin(t * s * 1.73 + o * 2.1) * .3 + Math.sin(t * s * 3.1 + o * .7) * .2, CALM = { x: 0, y: 0, boost: false };
@@ -100,19 +102,21 @@ async function boot() {
     if (cut) { camH = flight.heading; camP = flight.pitch; camR = flight.bank; }
     camH += (flight.heading - camH) * e(3.4); camP += (flight.pitch - camP) * e(3.2); camR += (flight.bank - camR) * e(3);
     const c = plane.camera, back = c.back + flight.boost * 7, cp = camP * .72;
-    if (mission.phase === 'drop') {
+    const film = !playing || mission.phase === 'done';
+    if (film) { if (cine.roll(camera, real, storm.core)) { cut = true; pipe.frame = 0; } }
+    else if (mission.phase === 'drop') {
       const p = mission.probeP, d = mission.dropT, open = THREE.MathUtils.smoothstep(d, .7, 1.4); mission.probeV += ((open ? -9 : -34) - mission.probeV) * e(open ? 3 : 1); p.y += mission.probeV * dt; p.x += Math.sin(flight.heading) * 30 * Math.exp(-d * 1.4) * dt; p.z -= Math.cos(flight.heading) * 30 * Math.exp(-d * 1.4) * dt;
       fx.probe.position.copy(p); fx.probe.rotation.set(wob(1.7, 1) * .16, t * .5, wob(1.3, 4) * .16); fx.chute.scale.set(open, .25 + .75 * open, open);
       const a = flight.heading + 2.75 + d * .1; camera.position.set(p.x + Math.sin(a) * 12.5, p.y + 1.2, p.z - Math.cos(a) * 12.5); look.set(p.x, p.y + 3.4, p.z); camera.up.copy(UP); camera.lookAt(look); camera.fov = 56;
     } else {
       fwd.set(Math.sin(camH) * Math.cos(cp), Math.sin(cp), -Math.cos(camH) * Math.cos(cp)); camera.position.copy(pos).addScaledVector(fwd, -back).addScaledVector(UP, c.up);
       camera.position.y = Math.max(camera.position.y, sea.height(camera.position.x, camera.position.z) + 6); camera.position.x += wob(5.3, 1) * .2 * shake; camera.position.y += wob(6.1, 5) * .26 * shake;
-      look.copy(pos).addScaledVector(fwd, c.look); look.y += c.up * .55; camera.up.copy(UP); camera.lookAt(look); camera.rotateZ(-camR * .34 + wob(4.7, 9) * .006 * shake); camera.fov = c.fov + flight.boost * 13;
+      look.copy(pos).addScaledVector(fwd, c.look); look.y += c.up * .55; camera.up.copy(UP); camera.lookAt(look); camera.rotateZ(-camR * .34 + wob(4.7, 9) * .006 * shake); camera.fov = c.fov + flight.boost * 13; cine.sweep(camera, look, c, real, Math.hypot(stick.x, stick.y) > .15 || stick.boost);
       if (fx.probe.visible) { mission.probeP.y -= 9 * dt; fx.probe.position.copy(mission.probeP); if (mission.probeP.y < 20) fx.probe.visible = false; }
     }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(); quality.uPx.value = quality.h / (2 * Math.tan(camera.fov * Math.PI / 360));
     if (cut) prevCam.copy(camera.position); cut = false; delta.copy(camera.position).sub(prevCam); prevCam.copy(camera.position);
-    vel.copy(delta).divideScalar(Math.max(dt, 1e-3)); if (mission.phase !== 'drop') vel.set(Math.sin(flight.heading) * Math.cos(flight.pitch), Math.sin(flight.pitch), -Math.cos(flight.heading) * Math.cos(flight.pitch)).multiplyScalar(flight.speed);
+    vel.copy(delta).divideScalar(Math.max(dt, 1e-3)); if (mission.phase !== 'drop' && !film) vel.set(Math.sin(flight.heading) * Math.cos(flight.pitch), Math.sin(flight.pitch), -Math.cos(flight.heading) * Math.cos(flight.pitch)).multiplyScalar(flight.speed);
 
     // Weather at the camera drives light, haze and precipitation.
     storm.sample(camera.position.x, camera.position.y, camera.position.z, mission.t, C); const k = pipe.frame === 0 ? 1 : e(1.8), L = storm.colors; env.uClear.value += ((C.clear ?? C.eye) * (storm.clearSky ?? 1) - env.uClear.value) * k; const cl = env.uClear.value;
@@ -125,11 +129,11 @@ async function boot() {
 
     const f = env.uFlash.value, s = f[0].w > f[1].w ? f[0] : f[1]; bolt.color.setRGB(...L.flash); bolt.intensity = s.w * 2.6 + mission.zap * 9; bolt.position.set(s.x - pos.x, s.y - pos.y, s.z - pos.z).normalize().multiplyScalar(80).add(pos); bolt.target.position.copy(pos);
     const cv = env.uCloudLight.value, hv = env.uHazeCold.value, wv = env.uHazeWarm.value, sc = env.uSunCol.value; hemi.color.setRGB(cv.x, cv.y, cv.z).multiplyScalar(1.15); hemi.groundColor.setRGB(hv.x, hv.y, hv.z).multiplyScalar(.8); sun.color.setRGB(wv.x + sc.x * cl, wv.y + sc.y * cl, wv.z + sc.z * cl).multiplyScalar(2.1); sun.position.copy(env.uSun.value).multiplyScalar(100).setY(26 + cl * 14).add(pos); sun.target.position.copy(pos); front.environmentIntensity = lit;
-    const F = pipe.mFinal.uniforms; fade += ((playing ? 1 : .55) - fade) * (1 - Math.exp(-real * 1.8)); F.uFade.value = fade; F.uSpeed.value = flight.boost; F.uExpo.value = (storm.exposure ?? 1) * (1 + C.wall * .55 - cl * .12) + mission.zap * 2.5; F.uWet.value = Math.min(1, C.rain * 1.3) * (storm.precip === 'rain' ? 1 : .25); F.uCrack.value += (THREE.MathUtils.smoothstep(100 - mission.hull, 62, 96) - F.uCrack.value) * Math.min(1, real * 5); F.uFrost.value = Math.min(1, mission.ice * 1.1); F.uHurt.value = mission.hurtFlash * .8; F.uStatic.value = mission.phase === 'lost' ? Math.min(1, mission.lostT * .9) : 0;
+    const F = pipe.mFinal.uniforms; fade += ((playing ? 1 : .8) - fade) * (1 - Math.exp(-real * 1.8)); F.uFade.value = fade; F.uSpeed.value = flight.boost; F.uExpo.value = (storm.exposure ?? 1) * (1 + C.wall * .55 - cl * .12) + mission.zap * 2.5; F.uWet.value = Math.min(1, C.rain * 1.3) * (storm.precip === 'rain' ? 1 : .25); F.uCrack.value += (THREE.MathUtils.smoothstep(100 - mission.hull, 62, 96) - F.uCrack.value) * Math.min(1, real * 5); F.uFrost.value = Math.min(1, mission.ice * 1.1); F.uHurt.value = mission.hurtFlash * .8; F.uStatic.value = mission.phase === 'lost' ? Math.min(1, mission.lostT * .9) : 0;
     audio.update({ speed01: (flight.speed - plane.cruise) / (plane.boost - plane.cruise), boost: flight.boost, turn: flight.bank, rain: C.rain, wind: C.wind, eye: C.eye, hull: mission.hull, engines: mission.engines.reduce((a, b) => a + b), surf: Math.max(mission.surf, W.roar ?? 0), live: mission.phase === 'lost' ? 0 : playing ? 1 : .4 });
     renderer.info.reset(); if (!window.game?.dry) pipe.render(world, front, camera);
 
-    if (playing) { const on = mission.phase === 'in' || mission.phase === 'out', q = on ? mission.job.target(mission) : null; if (q) mk.set(q.x, q.y, q.z).project(camera); ui.marker(mk, stage, q); }
+    if (playing) { const on = mission.phase === 'in' || mission.phase === 'out', q = on ? mission.job.target(mission) : null; if (q) mk.set(q.x, q.y, q.z).project(camera); ui.marker(mk, stage, cine.busy ? null : q); }
     if ((hudT -= real) < 0) { hudT = .12; ui.hud(flight, mission, `${gov.fps || '--'} fps · ${quality.name} · ${renderer.domElement.width}×${renderer.domElement.height}`); }
   }
   let lit = 1;
@@ -140,7 +144,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { hidden = document.hidden; last = 0; audio.pause(hidden); });
   window.addEventListener('pointerup', () => { if (playing && audio.ctx?.state === 'suspended') audio.ctx.resume(); });
   ui.ready(touch);
-  if (Q.has('manual')) window.game = { catalog: () => STORMS.flatMap((s) => missionsFor(s).map((j) => [s.id, j.id])), frame, flight, bolts, begin, mission, input, renderer, quality, env, pipe, fx, camera, cut: () => { cut = true; pipe.frame = 0; } }; else requestAnimationFrame(loop);
+  if (Q.has('manual')) window.game = { catalog: () => STORMS.flatMap((s) => missionsFor(s).map((j) => [s.id, j.id])), frame, flight, bolts, begin, mission, input, renderer, quality, env, pipe, fx, camera, cine, cut: () => { cut = true; pipe.frame = 0; cine.intro = 0; } }; else requestAnimationFrame(loop);
   window.gameReady = true;
 }
 boot().catch((e) => { console.error(e); fail('Something broke while starting. Reload, and if it happens again send me a screenshot.'); });
