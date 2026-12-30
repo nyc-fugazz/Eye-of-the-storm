@@ -5,6 +5,11 @@
 <title>Eye of the Storm</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Fly a storm-research plane through extreme weather over New York City.">
+<meta property="og:title" content="Eye of the Storm">
+<meta property="og:description" content="Fly a storm plane through a hurricane over the real New York. Free, in your browser, on phone or laptop.">
+<meta property="og:image" content="https://nyc-fugazz.github.io/Eye-of-the-storm/share.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07090b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,8 +18,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-  <script type="module" crossorigin src="./assets/index-Dggz6pbc.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BBWY4KSi.css">
+  <script type="module" crossorigin src="./assets/index-D62JvOgY.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C7IMJfm0.css">
 </head>
 <body>
 <div id="stage">
@@ -25,15 +30,19 @@
     <div id="note" role="status"></div>
     <div id="style"></div>
     <div id="fps"></div>
+    <div id="tally"><b>0</b><em></em></div><button type="button" id="pause" aria-label="Pause"><i></i><i></i></button>
     <div id="radio" role="status"></div>
     <div id="mark"><b>Core</b> <span></span></div>
     <div id="tip"></div>
     <div id="stick"><div id="knob"></div></div>
     <div id="boost">Boost</div>
   </div>
-  <div id="start"><h1>Eye of the Storm</h1><p id="msg">Loading New York</p><div id="track"><div id="bar"></div></div><div id="storms"></div><div id="pick"><p><b id="pname"></b> <span id="pline"></span></p><div id="jobs"></div><button type="button" id="back">Other storms</button></div><p id="credit">Map data © OpenStreetMap contributors, Overture Maps Foundation</p></div>
-  <button type="button" id="sound" aria-pressed="true">Sound on</button>
-  <div id="over"><div id="dhead"><div id="grade"></div><div><h2 id="dtitle"></h2><p id="dpts"></p></div></div><p id="dline"></p><dl id="dstats"></dl><div id="acts"><button type="button" id="again">Fly again</button><button type="button" id="menu">Missions</button></div></div>
+  <div id="start"><h1>Eye of the Storm</h1><p id="msg">Loading New York</p><div id="track"><div id="bar"></div></div><button type="button" id="dare"></button><button type="button" id="today"></button><div id="storms"></div><div id="pick"><p><b id="pname"></b> <span id="pline"></span></p><div id="jobs"></div><button type="button" id="back">Other storms</button></div><p id="credit">Map data © OpenStreetMap contributors, Overture Maps Foundation</p></div>
+  <div id="card"><img alt=""><p><b></b><span></span></p></div>
+  <div id="held"><h2>Paused</h2><div class="row"><button type="button" id="resume">Keep flying</button><button type="button" id="redo">Start over</button><button type="button" id="quit">Land</button></div></div>
+  <div id="panel" role="dialog"><h2></h2><p id="psub"></p><div id="grid"></div><button type="button" id="shut">Done</button></div>
+  <div id="ears"><button type="button" id="hangar">Hangar</button><button type="button" id="album">Postcards</button><button type="button" id="music" aria-pressed="true">Music on</button><button type="button" id="sound" aria-pressed="true">Sound on</button></div>
+  <div id="over"><div id="dhead"><div id="grade"></div><div><h2 id="dtitle"></h2><p id="dpts"></p></div></div><p id="dline"></p><dl id="dstats"></dl><div id="acts"><button type="button" id="again">Fly again</button><button type="button" id="send">Challenge a friend</button><button type="button" id="menu">Missions</button></div></div>
 </div>
 </body>
 </html>
