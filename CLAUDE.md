@@ -7,8 +7,18 @@ Read DESIGN.md next. It holds every decision, open question and known gap.
 ## Working with the owner
 - They are on a phone only, with no computer. Handle everything technical. When they must do something on GitHub, say exactly what to tap.
 - Be a design partner: ask a few sharp questions at a time, propose ideas they have not thought of, push back when something will hurt the game, and record every decision in DESIGN.md.
-- **Do not start the long autonomous build until they say "go work overnight."**
+- **"Go work overnight" was given on 30 Dec 2026.** Do not ask the owner anything. Make the call, log it in DESIGN.md, keep going.
 - This repo is public (free GitHub Pages needs that). Never commit personal, employer or client information.
+
+## The overnight loop
+1. Read CLAUDE.md, DESIGN.md, PROGRESS.md and REFERENCE.md.
+2. Pick the single highest-impact improvement and build it.
+3. `node tools/review.mjs`: runs the game in a laptop viewport and an iPhone landscape viewport, saves screenshots and frame rates to `reviews/<timestamp>/`.
+4. Critique the screenshots harshly against real storm photos and footage (what makes them look real lives in REFERENCE.md). Score realism, storm drama, ease of flying and performance 1 to 10, list what looks fake, fix the worst first.
+5. Commit after every working step. Never leave the game broken; if something breaks, revert. Push `main` and run `npm run deploy` after each milestone so the live link updates.
+6. Update PROGRESS.md with what changed, scores and next steps, then keep going. It must always say exactly where to pick up.
+
+Build order: flight feel and the plane, hurricane, NYC and storm damage, tornado, blizzard, dust storm, derecho, then endless polish.
 
 ## The vision
 - Fly a storm-research plane through extreme weather over New York City. One city built in real depth first; more cities and planes later.
