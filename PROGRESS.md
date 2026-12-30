@@ -44,6 +44,11 @@ Frame rates in `reviews/` come from a software renderer in the build machine. Th
 - Scores (own judgement): realism 9, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device.
 - Looks fake: New Jersey low-rise blocks, dust interior a bit flat, a dark patch in hurricane cloud (hurricane `streets` scene).
 
+### 30 Dec 2026, sound and score fixes (owner's first feedback)
+- Owner heard no sound. Fixed the likely causes: iPhone silent mode muting web audio, sound only being unlocked by one kind of tap, and a mix too low-pitched for phone speakers (that range is now 6 to 10 dB louder). Not confirmed on a real iPhone yet.
+- Sound on/off button, limiter, propeller rasp. The touch test now checks sound starts, mutes, and comes back after an interruption.
+- End screen shows the score split.
+
 ## Next (pick up here)
 1. Read the owner's answers to the three questions in DESIGN.md. Real phone frame rate comes first: if it is under 30, cut triangles before adding anything.
 2. The dark patch in hurricane cloud, and New Jersey rooftops.

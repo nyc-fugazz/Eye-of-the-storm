@@ -8,6 +8,7 @@ export function createUI(storms, missionsFor, on) {
   const pick = (s) => { picked = s; $('#jobs').replaceChildren(); $('#pname').textContent = s.name; $('#pline').textContent = s.tagline; for (const j of missionsFor(s)) card($('#jobs'), s.jobs?.[j.id]?.name ?? j.name, s.jobs?.[j.id]?.line ?? j.line, best.get(s.id, j.id)?.grade, () => on.fly(s.id, j.id)); B.add('picked'); on.pick(s.id); };
   for (const s of storms) card($('#storms'), s.name, s.tagline, null, () => B.contains('ready') && pick(s));
   tap($('#back'), () => { B.remove('picked'); picked = null; }); tap($('#again'), () => on.again()); tap($('#menu'), () => on.menu());
+  let muted = on.muted; const sound = () => { $('#sound').textContent = muted ? 'Sound off' : 'Sound on'; $('#sound').setAttribute('aria-pressed', String(!muted)); }, flip = () => { muted = !muted; on.mute(muted); sound(); }; sound(); tap($('#sound'), flip); window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) flip(); });
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && B.contains('picked') && !B.contains('playing')) { B.remove('picked'); picked = null; } if (e.code !== 'Enter') return; if (B.contains('over')) on.again(); else if (B.contains('ready') && !B.contains('playing')) { if (picked) on.fly(picked.id, missionsFor(picked)[0].id); else pick(storms[0]); } });
   return {
     stick(x, y, dx, dy, show) { const s = $('#stick'); s.classList.toggle('on', show); if (show) { s.style.transform = `translate(${x}px,${y}px)`; $('#knob').style.transform = `translate(${dx}px,${dy}px)`; } },
@@ -28,9 +29,9 @@ export function createUI(storms, missionsFor, on) {
       $('#note').textContent = f.turnBack ? 'Edge of the storm: turning back' : f.guard > .6 ? 'City guard: climbing clear' : m.ice > .6 ? 'Icing up. Boost to break it off' : '';
       const q = m.phase === 'in' || m.phase === 'out' ? m.job.meter(m) : null, e = $('#meter'); e.classList.toggle('on', !!q); if (q) { $('#mtext').textContent = q.clock === undefined ? q.text : `${q.text}, ${Math.floor(q.clock / 60)}:${String(q.clock % 60).padStart(2, '0')} left`; e.style.setProperty('--m', q.v); e.classList.toggle('hot', q.hot); }
     },
-    debrief(m, won, pts, grade) {
+    debrief(m, won, pts, grade, parts) {
       const s = Math.round(m.t), hull = Math.ceil(m.hull), old = best.get(m.storm.id, m.job.id), top = !old || pts > old.pts; if (top) best.put(m.storm.id, m.job.id, { pts, grade });
-      $('#dtitle').textContent = won ? 'You made it out' : m.hull <= 0 ? 'Signal lost' : 'Mission over'; $('#grade').textContent = grade; $('#dpts').textContent = `${pts} points${top ? (old ? ', your best yet' : '') : `, your best is ${old.pts}`}`;
+      $('#dtitle').textContent = won ? 'You made it out' : m.hull <= 0 ? 'Signal lost' : 'Mission over'; $('#grade').textContent = grade; $('#dpts').textContent = `${pts} of 100${top ? (old ? ', your best yet' : '') : `, your best is ${old.pts}`}. Mission ${parts[0]}/70, airframe ${parts[1]}/20, style ${parts[2]}/10`;
       $('#dline').textContent = m.job.debrief?.(m, won) ?? (hull > 75 ? 'Hardly a scratch. Good hands.' : hull > 40 ? 'She is beat up, but she is flying.' : 'Nobody knows how that thing is still in the air.');
       const rows = [...m.job.stats(m), ['Peak wind', `${Math.round(m.peakWind * 2.237)} mph`], ['Airframe left', `${hull}%`], ['Flight time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`]];
       $('#dstats').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));

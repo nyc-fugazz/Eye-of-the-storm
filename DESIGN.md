@@ -54,6 +54,8 @@ All five storms and seven mission types, playable on phone and laptop. PROGRESS.
 | City lights dim in the daylight storms; walls get real masonry and glass types | Even glitter on every tower was the most fake thing on screen |
 | If a phone still struggles at the lowest resolution, city distance and cloud detail step down, then come back | Real frame rate is unknown, so the game has to find its own level |
 | Every real street is drawn, with traffic as moving lights that thins out and stalls as damage rises | Makes the city look inhabited, and gives another distance gauge to the core |
+| Sound plays even in the iPhone's silent mode, with a Sound on/off button on the menus (M on a laptop) | Half the storm is sound, and most phones live in silent mode. The button is the way to keep it quiet |
+| The end screen splits the score into mission, airframe and style | The owner asked how scoring works; the game never said |
 | Every deploy must pass the flight tests and an emulated-touch run | Milestone 1 shipped with dead phone steering: a menu tap never released the joystick. Fixed the same night |
 
 ## Proposed, not decided

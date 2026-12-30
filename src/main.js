@@ -65,7 +65,7 @@ async function boot() {
   };
   window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
 
-  const audio = new Audio(), ui = createUI(STORMS, missionsFor, { pick: (id) => preview(id), fly: (id, j) => begin(id, j), again: () => begin(storm.id, mission.job.id), menu: () => toMenu() });
+  const audio = new Audio(touch), ui = createUI(STORMS, missionsFor, { pick: (id) => preview(id), fly: (id, j) => begin(id, j), again: () => begin(storm.id, mission.job.id), menu: () => toMenu(), mute: (v) => audio.mute(v), muted: audio.muted });
   const input = new Input(stage, ui), flight = new Flight(plane, city.area, new SafetyMap(meta, data.safe)), sea = new Sea(data), gov = new Governor(quality, apply);
   const mission = new Mission({ bolts, storm, job: missionsFor(storm)[0], flight, env, fx, ui, audio, city: town, sea, onCut: () => { pipe.frame = 0; cut = true; } });
   const cine = new Cine(flight, sea);
@@ -79,7 +79,7 @@ async function boot() {
     flight.start = s.start; flight.reset(); { const at = mission.reset(s, job); if (at) { flight.start = at; flight.reset(); } } camH = flight.heading; camP = camR = 0; cut = true; pipe.frame = 0; fade = 0;
   }
   const preview = (id) => { const s = STORMS.find((q) => q.id === id); if (s !== storm) { setStorm(s); cine.open(false); } };
-  function begin(id, job) { audio.start(); const s = STORMS.find((q) => q.id === id); setStorm(s, missionsFor(s).find((j) => j.id === job) ?? missionsFor(s)[0]); playing = true; cine.open(true); input.clear(); ui.playing(true); }
+  function begin(id, job) { audio.unlock(); const s = STORMS.find((q) => q.id === id); setStorm(s, missionsFor(s).find((j) => j.id === job) ?? missionsFor(s)[0]); playing = true; cine.open(true); input.clear(); ui.playing(true); }
   function toMenu() { playing = false; cine.open(false); setStorm(storm); ui.playing(false); }
 
   const pos = new THREE.Vector3(), prevCam = new THREE.Vector3(), fwd = new THREE.Vector3(), vel = new THREE.Vector3(), delta = new THREE.Vector3(), look = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), wind = new THREE.Vector2(), C = {}, mk = new THREE.Vector3();
@@ -144,9 +144,9 @@ async function boot() {
   let last = 0, hidden = false;
   const loop = (now) => { requestAnimationFrame(loop); if (hidden) return; const ms = last ? now - last : 16; last = now; if (playing) gov.tick(ms); frame(Math.min(ms / 1000, .06)); };
   document.addEventListener('visibilitychange', () => { hidden = document.hidden; last = 0; audio.pause(hidden); });
-  window.addEventListener('pointerup', () => { if (playing && audio.ctx?.state === 'suspended') audio.ctx.resume(); });
+  for (const e of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(e, () => audio.unlock(), true); // capture: menu buttons stop the event going further
   ui.ready(touch);
-  if (Q.has('manual')) window.game = { catalog: () => STORMS.flatMap((s) => missionsFor(s).map((j) => [s.id, j.id])), frame, flight, bolts, begin, mission, input, renderer, quality, env, pipe, fx, camera, cine, cut: () => { cut = true; pipe.frame = 0; cine.intro = 0; } }; else requestAnimationFrame(loop);
+  if (Q.has('manual')) window.game = { audio, catalog: () => STORMS.flatMap((s) => missionsFor(s).map((j) => [s.id, j.id])), frame, flight, bolts, begin, mission, input, renderer, quality, env, pipe, fx, camera, cine, cut: () => { cut = true; pipe.frame = 0; cine.intro = 0; } }; else requestAnimationFrame(loop);
   window.gameReady = true;
 }
 boot().catch((e) => { console.error(e); fail('Something broke while starting. Reload, and if it happens again send me a screenshot.'); });

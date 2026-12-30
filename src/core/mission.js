@@ -18,8 +18,8 @@ export class Mission {
   style(text, pts) { if (this.phase === 'done' || this.phase === 'lost') return; this.bonus += pts; this.ui.style(text); this.audio.chime(Math.min(6, this.bonus / 12)); }
   finish(won) { if (this.phase === 'done' || this.phase === 'lost') return; this.phase = won ? 'done' : 'over'; this.won = won; this.result(won); if (!won) this.phase = 'done'; }
   result(won) {
-    const job = Math.min(1, this.job.score(this)), pts = Math.round(job * 70 + (won ? this.hull * .2 : 0) + Math.min(10, this.bonus / 8)), grade = !won ? 'D' : pts >= 90 ? 'S' : pts >= 78 ? 'A' : pts >= 62 ? 'B' : 'C';
-    this.ui.debrief(this, won, pts, grade);
+    const job = Math.min(1, this.job.score(this)), parts = [job * 70, won ? this.hull * .2 : 0, Math.min(10, this.bonus / 8)].map(Math.round), pts = parts[0] + parts[1] + parts[2], grade = !won ? 'D' : pts >= 90 ? 'S' : pts >= 78 ? 'A' : pts >= 62 ? 'B' : 'C';
+    this.ui.debrief(this, won, pts, grade, parts);
   }
   radio(key, hold = 5.5) { const s = this.storm.radio[key]; if (!s || this.said.has(key)) return; this.said.add(key); this.talkT = this.t + hold * .8; this.ui.radio(s, hold); this.audio.squelch(); }
   hurt(n, thump = true) { if (this.phase === 'done' || this.phase === 'lost') return; this.hull = Math.max(0, this.hull - n); this.jolt = Math.max(this.jolt, Math.min(1.4, .35 + n * .1)); this.hurtFlash = Math.min(1, this.hurtFlash + n * .05); if (thump) this.audio.thump(n / 8); }
