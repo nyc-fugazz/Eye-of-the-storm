@@ -61,7 +61,7 @@ export function buildWater(env, shared, quality) {
         col+=flashOn(vP,N)*(vec3(.02,.03,.03)+fr*.12);
         for(int i=0;i<2;i++){ vec3 L=normalize(uFlash[i].xyz-vP), H=normalize(L+V); col+=uFlashCol[i]*uFlash[i].w*pow(max(dot(N,H),0.),140.)*.22; }
         vec3 Hs=normalize(normalize(uSun)+V); col+=uSunCol*uClear*pow(max(dot(N,Hs),0.),180.)*3.;
-        gl_FragColor=vec4(col,d);
+        gl_FragColor=safe(col,d);
       }`,
   });
   const m = new THREE.Mesh(g, mat);

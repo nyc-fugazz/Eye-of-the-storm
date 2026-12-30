@@ -36,7 +36,7 @@ export function buildRoads(R, env, quality) {
         if(d<5200.&&dens>.01){ float tw=dot(vDir,V.xz)>0.?1.:-1., sp=(cls>2.5?19.:cls>1.5?9.:6.)*go*uTime; vec3 t=vec3(0.); float far=1.-smoothstep(3600.,5200.,d), len=5.+d*.004;
           for(int i=0;i<2;i++){ if(cls<1.5&&i>0) break; float o=cls>1.5?1.9+3.4*float(i):1.9, y=ax-o, s=sign(vR.x), x=vR.y*s-sp*(1.+.15*float(i))+vI.z*900.; float k=cars(x,y,float(i)+s*3.,dens,px,len); t+=(s*tw>0.?vec3(1.,.95,.82)*2.6:vec3(1.,.07,.03)*1.5)*k; }
           col+=t*far*(.6+.7*wet); }
-        gl_FragColor=vec4(col,d); }`,
+        gl_FragColor=safe(col,d); }`,
   });
   const corner = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3);
   for (const [k, a] of tiles) {

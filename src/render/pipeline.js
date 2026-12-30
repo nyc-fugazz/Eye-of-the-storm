@@ -46,10 +46,10 @@ export class Pipeline {
         vec4 c=texture2D(uNow,vUv), m=vec4(0.), s=vec4(0.);
         for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec4 q=texture2D(uNow,vUv+vec2(x,y)/uLow); m+=q; s+=q*q; }
         m/=9.; s=sqrt(max(s/9.-m*m,0.));
-        float D=min(texture2D(uWorld,vUv).a,4500.); vec4 q=uPrevVP*vec4(uCam+rayDir(vUv)*D,1.); vec2 uv=q.xy/q.w*.5+.5;
+        float D=texture2D(uWorld,vUv).a; D=D<4500.?D:4500.; vec4 q=uPrevVP*vec4(uCam+rayDir(vUv)*D,1.); vec2 uv=q.xy/q.w*.5+.5;
         float ok=uKeep*step(0.,q.w)*step(abs(uv.x-.5),.5)*step(abs(uv.y-.5),.5);
         vec4 h=clamp(texture2D(uHist,uv),m-s*1.4-.002,m+s*1.4+.002);
-        gl_FragColor=mix(mix(c,m,.6),h,ok);
+        vec4 o=mix(mix(c,m,.6),h,ok); if(!(o.r+o.g+o.b+o.a<1e4)) o=c.r+c.g+c.b+c.a<1e4?c:vec4(0.,0.,0.,1.); gl_FragColor=o;
       }`);
 
     this.mComp = pass({ ...env, ...cam, uWorld: { value: this.world.texture }, uVol: { value: null } }, /* glsl */`
@@ -61,7 +61,7 @@ export class Pipeline {
         vec2 g=vUv*uLow-.5, i=floor(g), f=g-i; vec4 s=vec4(0.); float k=0.;
         for(int y=0;y<2;y++) for(int x=0;x<2;x++){ vec2 o=vec2(x,y), uv=(i+o+.5)/uLow; float d=texture2D(uWorld,uv).a;
           float b=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)+.002, r=b/(.03+abs(d-w.a)/max(w.a,1.)); s+=texture2D(uVol,uv)*r; k+=r; }
-        s/=k; vec3 o=bg*s.a+s.rgb; if(!(o.r+o.g+o.b<1e4)) o=vec3(0.); gl_FragColor=vec4(max(o,0.),1.);
+        s/=k; vec3 o=bg*s.a+s.rgb; if(!(o.r+o.g+o.b<1e4)) o=haze(rd); gl_FragColor=vec4(max(o,0.),1.);
       }`);
 
     this.mDown = pass({ uTex: { value: null }, uPx: { value: new THREE.Vector2() }, uFirst: { value: 0 } }, /* glsl */`

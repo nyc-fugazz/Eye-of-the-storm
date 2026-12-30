@@ -85,6 +85,8 @@ float powerAt(vec2 xz){
   if(e>.05) return 1.; if(e<0.) return .0;
   return step(.45,hash21(vec2(floor(uTime*13.),h*91.)))*.8;
 }
+// A sliver of geometry can produce a broken number, which the later passes would smear into a black block.
+vec4 safe(vec3 c,float d){ if(!(c.r+c.g+c.b<1e4)) c=uHazeCold; if(!(d<1e6)) d=9000.; return vec4(max(c,0.),d); }
 float waterLevel(vec2 xz){ return uWave.y+uBore.w*smoothstep(-200.,500.,xz.y-uBore.x); }
 `;
 

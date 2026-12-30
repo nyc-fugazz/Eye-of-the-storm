@@ -27,7 +27,7 @@ const FRAG = /* glsl */`${ENV} varying vec3 vP,vN; varying vec4 vC; varying floa
     vec3 alb=mix(vC.rgb,vec3(.6,.64,.68),uSnow*smoothstep(.1,.6,N.y)*.85);
     vec3 col=alb*(amb+flashOn(vP,N)*2.2+vec3(1.,.58,.28)*cityGlow(vP.xz)*powerAt(vP.xz)*.16)+vC.rgb*vE;
     col+=skyFar(reflect(-V,N)*vec3(1.,sign(reflect(-V,N).y),1.))*(.03+.4*pow(1.-max(dot(N,V),0.),5.))*vC.a;
-    gl_FragColor=vec4(col,d); }`;
+    gl_FragColor=safe(col,d); }`;
 
 function material(env, body, extra = '', uniforms = {}) {
   return new THREE.ShaderMaterial({

@@ -92,7 +92,7 @@ void main(){
   vec3 R=reflect(-V,N); float fr=mix(.035,.17,glass)+(roof?.35:.75)*pow(1.-max(dot(N,V),0.),5.);
   vec3 sk=skyFar(vec3(R.x,abs(R.y)*.6+.02,R.z)); sk=mix(sk,vec3(dot(sk,vec3(.3,.5,.2))),.62*day0); col+=sk*fr*mix(.55,1.5,glass);
   col+=flashOn(vP,R)*fr*mix(.4,1.4,glass);
-  gl_FragColor=vec4(col,d);
+  gl_FragColor=safe(col,d);
 }`;
 
 export function buildCity(city, env, quality) {
@@ -239,7 +239,7 @@ function buildLand(city, env, q) {
       col+=vec3(1.,.56,.25)*vG*vG*.13*(.35+1.3*n2.a*n1.a*2.)*(pw*.94+.06);
       float fr=.03+.5*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N);
       col+=skyFar(vec3(R.x,abs(R.y),R.z))*fr*built*.8;
-      gl_FragColor=vec4(col,d);
+      gl_FragColor=safe(col,d);
     }`;
   const mat = new THREE.ShaderMaterial({ uniforms: env, vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide });
   const land = new THREE.Mesh(g, mat);

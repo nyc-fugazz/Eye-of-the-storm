@@ -40,6 +40,7 @@ Frame rates in `reviews/` come from a software renderer in the build machine. Th
 ### 30 Dec 2026, milestone 5: streets
 - All 1,931 km of real streets in the map area: wet asphalt, lane paint, lamplight and moving traffic (`tools/bake_roads.py`, `src/render/roads.js`, 212 KB).
 - The tornado leaves a visible strip of rubble: torn-out road, stopped traffic, gutted blocks.
+- Fixed: a small black square in the sky, caused by a broken number from tiny roof fragments. All world shaders now end in `safe()`.
 - Scores (own judgement): realism 9, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device.
 - Looks fake: New Jersey low-rise blocks, dust interior a bit flat, a dark patch in hurricane cloud (hurricane `streets` scene).
 
