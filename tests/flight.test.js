@@ -13,10 +13,10 @@ const safety = new SafetyMap(city.meta, city.safe);
 let seed = 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 // Returns the smallest gap between the plane and the tallest thing in its map cell.
-function fly(pilot, seconds, dt = 1 / 30) {
+function fly(pilot, seconds, dt = 1 / 30, wind) {
   const f = new Flight(plane, nyc.area, safety); let gap = 1e9, where = null, jump = 0;
   for (let t = 0; t < seconds; t += dt) {
-    const y = f.y; f.step(dt, pilot(t, f)); jump = Math.max(jump, Math.abs(f.y - y) / dt);
+    const y = f.y; f.step(dt, pilot(t, f), wind?.(f, t)); jump = Math.max(jump, Math.abs(f.y - y) / dt);
     const top = safety.top(f.x, f.z), g = f.y - top;
     if (top > 20 && g < gap) { gap = g; where = [f.x, f.y, f.z, top, t].map(Math.round); }
     assert.ok(Number.isFinite(f.x + f.y + f.z), 'position is finite');
@@ -49,4 +49,14 @@ test('letting go levels the plane out within 1.5 s', () => {
   assert.ok(f.bank > .8);
   for (let i = 0; i < 90; i++) f.step(1 / 60, { x: 0, y: 0, boost: false });
   assert.ok(Math.abs(f.bank) < .08 && Math.abs(f.pitch) < .05, `bank ${f.bank} pitch ${f.pitch}`);
+});
+
+test('hurricane wind cannot blow the plane into a building', async () => {
+  const { default: storm } = await import('../src/storms/hurricane.js'); const o = {}, air = {};
+  const wind = (f, t) => { storm.sample(f.x, f.y, f.z, t, o); air.wx = o.wx * .34; air.wz = o.wz * .34; air.wy = Math.sin(t * 1.7) * 9 * o.turb - 3; return air; };
+  for (let k = 0; k < 8; k++) {
+    let i = { x: 0, y: 0, boost: false }, next = 0;
+    const r = fly((t) => { if (t > next) { next = t + .3 + rnd() * 5; i = { x: rnd() * 2 - 1, y: rnd() * 2 - 1.5, boost: rnd() < .5 }; } return i; }, 900, 1 / 30, wind);
+    assert.ok(r.gap > 0, `run ${k}: gap ${r.gap.toFixed(1)} at ${r.where}`);
+  }
 });

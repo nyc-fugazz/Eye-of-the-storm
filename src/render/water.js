@@ -1,45 +1,62 @@
 import * as THREE from 'three';
-import { ENV } from './env.js';
+import { ENV, WAVES } from './env.js';
 
-// The Hudson in a squall: layered wind chop, whitecaps, rain-roughened, mirroring sky and city lights.
-export function buildWater(env, shared) {
-  const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+// A fan of vertices ahead of the camera, fine up close and coarse far off, displaced by real swell.
+export function buildWater(env, shared, quality) {
+  const [NA, NR] = quality.water, pos = new Float32Array((NA + 1) * (NR + 1) * 3), idx = new Uint32Array(NA * NR * 6);
+  let o = 0;
+  for (let j = 0; j <= NR; j++) { const r = 1.5 * Math.pow(32000, j / NR), cell = r * Math.max(Math.pow(32000, 1 / NR) - 1, 3.5 / NA); for (let i = 0; i <= NA; i++) { pos[o++] = (i / NA - .5) * 3.5; pos[o++] = r; pos[o++] = cell; } }
+  o = 0;
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx[o++] = a; idx[o++] = a + 1; idx[o++] = b; idx[o++] = b; idx[o++] = a + 1; idx[o++] = b + 1; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const uYaw = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...env, uMirror: shared.uMirror, uMirrorVP: shared.uPrevVP },
-    vertexShader: 'varying vec3 vP; uniform vec3 uCam; void main(){ vP=vec3(position.x*60000.+uCam.x,0.,position.z*60000.+uCam.z); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }',
-    fragmentShader: /* glsl */`${ENV}
-      varying vec3 vP; uniform sampler2D uMirror; uniform mat4 uMirrorVP;
+    side: THREE.DoubleSide,
+    uniforms: { ...env, uMirror: shared.uMirror, uMirrorVP: shared.uPrevVP, uYaw },
+    vertexShader: /* glsl */`${ENV}${WAVES} uniform float uYaw; varying vec3 vP; varying vec2 vQ; varying float vAmp;
+      void main(){ float a=uYaw+position.x; vec2 p=uCam.xz+vec2(sin(a),-cos(a))*position.y; vQ=p; vAmp=waveScale(p); vec2 s; vec4 w=swell(p,vAmp,position.z,s);
+        vP=vec3(p.x+w.x,w.y+waterLevel(p),p.y+w.z); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: /* glsl */`${ENV}${WAVES}
+      varying vec3 vP; varying vec2 vQ; varying float vAmp; uniform sampler2D uMirror; uniform mat4 uMirrorVP;
       void main(){
-        vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vP.xz, w=uWind*.12*uTime;
+        vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vQ, w=uScroll*.12;
+        vec2 sl; vec4 sw=swell(p,vAmp,d*.004,sl); float wild=clamp(vAmp/6.,0.,1.);
         vec4 a=texture2D(uNoise2,p/610.+w/610.*2.2), b=texture2D(uNoise2,mat2(.83,.55,-.55,.83)*p/171.+w/171.*1.5), c=texture2D(uNoise2,mat2(.6,-.8,.8,.6)*p/43.+w/43.);
-        float fb=1./(1.+d/2600.), fc=1./(1.+d/520.);
-        vec2 s=(a.xy-.5)*.55+(b.xy-.5)*.62*fb+(c.xy-.5)*.42*fc;
+        vec4 far=textureLod(uNoise2,p/3310.+.31,3.); vec2 wp=p+(textureLod(uNoise2,p/1700.,5.).ab-.5)*150.; b=texture2D(uNoise2,mat2(.83,.55,-.55,.83)*wp/171.+w/171.*1.5); c=mix(c,texture2D(uNoise2,mat2(.28,.96,-.96,.28)*wp/67.+w/67.),.5);
+        float fb=1./(1.+d/2600.), fc=1./(1.+d/520.), chop=.8+.7*wild;
+        vec2 s=((a.xy-.5)*.4+(b.xy-.5)*.62*fb+(c.xy-.5)*.42*fc)*chop+sl;
         vec3 N=normalize(vec3(-s.x,1.,-s.y));
-        // waves facing away are hidden at grazing angles, so lean normals toward the eye
+        // faces turned away are hidden at grazing angles, so lean normals toward the eye
         float nv=dot(N,V); if(nv<.02) N=normalize(N+V*(.02-nv)*1.4); nv=max(dot(N,V),.02);
-        float rough=mix(.12,.34,1.-fb);
-        float fr=.02+.98*pow(1.-nv,5.)/(1.+rough*7.);
+        float rough=mix(.12,.34,1.-fb), fr=.02+.98*pow(1.-nv,5.)/(1.+rough*7.);
         vec3 R=reflect(-V,N); R.y=abs(R.y)+.02; R=normalize(R);
         vec3 refl=skyFar(R);
         // city lights: look up where the mirrored ray lands in the last frame
         vec4 q=uMirrorVP*vec4(vP+R*1500.,1.); vec2 uv=q.xy/q.w*.5+.5;
-        if(q.w>0.){ vec2 e=smoothstep(vec2(0.),vec2(.08),uv)*(1.-smoothstep(vec2(.92),vec2(1.),uv)); refl=mix(refl,texture2D(uMirror,uv).rgb,e.x*e.y*step(.0,R.y)); }
-        vec3 deep=vec3(.0065,.0125,.0135)*(1.+uCloudLight*5.);
+        if(q.w>0.){ vec2 e=smoothstep(vec2(0.),vec2(.08),uv)*(1.-smoothstep(vec2(.92),vec2(1.),uv)); refl=mix(refl,texture2D(uMirror,uv).rgb,e.x*e.y); }
+        float flood=1.-smoothstep(0.,30.,shoreDist(p));
+        vec3 deep=mix(vec3(.0065,.0125,.0135),vec3(.022,.019,.014),flood*.8)*(1.+uCloudLight*5.);
+        // light coming through the tops of tall waves
+        float lift=smoothstep(.1,.9,sw.y/max(vAmp,.5)+.35); deep+=vec3(.012,.034,.032)*lift*wild*(uCloudLight*6.+uSunCol*uClear*.8)*(.4+pow(max(dot(-V,normalize(uSun)),0.),3.));
         deep+=vec3(.012,.021,.019)*smoothstep(.45,.9,b.b)*.6;
         vec3 col=deep*(1.-fr)+refl*fr;
-        // whitecaps torn into streaks by the wind
-        vec2 wd=normalize(uWind); vec2 sp=vec2(dot(p,wd)/210.,dot(p,vec2(-wd.y,wd.x))/34.);
-        float streak=texture2D(uNoise2,sp+w/300.).a;
-        float cap=smoothstep(.66,.86,b.b*.55+c.b*.33*fc+a.b*.22+(streak-.5)*.28)*mix(.75,.4,1.-fb);
-        float foamTex=.45+.9*texture2D(uNoise2,p/9.).a;
-        vec3 foam=vec3(.75,.8,.82)*(uCloudLight*1.5+flashOn(vP,vec3(0.,1.,0.)));
-        col=mix(col,foam*foamTex,cap*.8);
+        // breaking crests, trailing foam lace, and long streaks torn off by the wind
+        vec2 wd=normalize(uWind+1e-4);
+        float streak=texture2D(uNoise2,vec2(dot(wp,wd)/210.,dot(wp,vec2(-wd.y,wd.x))/34.)+w/300.).a, lace=texture2D(uNoise2,wp/27.+w/60.).a*texture2D(uNoise2,wp.yx/11.).a;
+        float cap=smoothstep(.66,.86,b.b*.55+c.b*.33*fc+a.b*.22+(streak-.5)*.34+(far.a-.5)*.42)*mix(.75,.4,1.-fb);
+        float brk=smoothstep(.5,.95,sw.w+(b.b-.5)*.55+(c.b-.5)*.35)*smoothstep(.8,3.5,vAmp+uBore.y*.4*exp(-abs(p.y-uBore.x)/300.));
+        float wash=smoothstep(.16,.42,lace*(.55+wild)+streak*.18*wild)*wild*.38*smoothstep(.3,.62,far.a+(streak-.5)*.5);
+        float near=smoothstep(46.,4.,shoreDist(p))*(1.-flood)*smoothstep(.5,3.,uWave.x)*(.35+.65*b.b);
+        float foamA=clamp(max(cap*.8,brk)+wash+near*.7,0.,1.)*(1.-flood*.75);
+        vec3 foam=vec3(.75,.8,.82)*(uCloudLight*1.5+uSunCol*uClear*.35+flashOn(vP,vec3(0.,1.,0.)))*(.5+.8*texture2D(uNoise2,p/9.).a);
+        col=mix(col,foam,foamA);
         col+=flashOn(vP,N)*(vec3(.02,.03,.03)+fr*.12);
-        for(int i=0;i<2;i++){ vec3 L=normalize(uFlash[i].xyz-vP), H=normalize(L+V); col+=uFlashCol*uFlash[i].w*pow(max(dot(N,H),0.),140.)*.22; }
+        for(int i=0;i<2;i++){ vec3 L=normalize(uFlash[i].xyz-vP), H=normalize(L+V); col+=uFlashCol[i]*uFlash[i].w*pow(max(dot(N,H),0.),140.)*.22; }
+        vec3 Hs=normalize(normalize(uSun)+V); col+=uSunCol*uClear*pow(max(dot(N,Hs),0.),180.)*3.;
         gl_FragColor=vec4(col,d);
       }`,
   });
   const m = new THREE.Mesh(g, mat);
-  m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 2;
+  m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 2; m.userData.uYaw = uYaw;
   return m;
 }

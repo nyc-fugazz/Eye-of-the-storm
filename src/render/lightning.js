@@ -4,8 +4,8 @@ import { ENV } from './env.js';
 const MAX = 900;
 
 export class Lightning {
-  constructor(env, storm, area, points, worldTex, resolution) {
-    Object.assign(this, { env, storm, points, next: 1.6, slot: 0, onStrike: null, t: 0 });
+  constructor(env, storm, points, worldTex, resolution) {
+    Object.assign(this, { env, storm, points, scale: 1, next: 1.6, slot: 0, onStrike: null, t: 0 });
     this.flashes = [{ age: 99 }, { age: 99 }];
     const g = this.geo = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -19,7 +19,7 @@ export class Lightning {
           float w=max(1.1*aA.w,2.1*vD/uRes.y)*4.; p+=s*w*position.x+normalize(b-a)*(position.y-.5)*w*.25; vX=position.x; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       fragmentShader: /* glsl */`${ENV} uniform sampler2D uWorld; uniform vec2 uRes; uniform float uI; varying float vX; varying float vD; varying float vW;
         void main(){ if(texture2D(uWorld,gl_FragCoord.xy/uRes).a<vD-6.) discard; float r=abs(vX);
-          float core=smoothstep(.3,.1,r), halo=exp(-r*r*7.)*.16; gl_FragColor=vec4((vec3(1.)*core*7.+uFlashCol*halo*5.)*uI*vW*exp(-vD*uSigma*.75),1.); }`,
+          float core=smoothstep(.3,.1,r), halo=exp(-r*r*7.)*.16; gl_FragColor=vec4((vec3(1.)*core*7.+uFlashCol[0]*halo*5.)*uI*vW*exp(-vD*uSigma*.75),1.); }`,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 10;
   }
@@ -58,7 +58,8 @@ export class Lightning {
   }
   update(dt, cam, fwd) {
     this.next -= dt;
-    if (this.next <= 0) { const [a, b] = this.storm.lightning.every; this.next = a + Math.random() * (b - a); this.strike(cam, fwd); }
+    if (this.next <= 0) { const [a, b] = this.storm.lightning.every; this.next = (a + Math.random() * (b - a)) / Math.max(this.scale, .05); this.strike(cam, fwd); }
+    this.uI.value *= Math.exp(-dt * 12);
     this.flashes.forEach((f, i) => {
       f.age += dt; let v = 0;
       if (f.strokes) for (const s of f.strokes) if (f.age >= s) v = Math.max(v, Math.exp(-(f.age - s) * (f.bolt ? 13 : 9)));

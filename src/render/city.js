@@ -46,21 +46,31 @@ void main(){
     float fill=(hi.x-lo.x)*(hi.y-lo.y);
     float win=mix(m.x*m.y,fill,clamp(max(px.x,px.y)*1.7-.45,0.,1.));
     float inside=step(0.,vUV.y);
-    em=litCells(cell,seed,style,px)*win*inside*mix(1.4,.85,glass);
+    float dm=dmgAt(vP.xz)*step(6.,vUV.y), pw=powerAt(vP.xz);
+    em=litCells(cell,seed,style,px)*win*inside*mix(1.4,.85,glass)*pw;
+    // a few battery lamps and torches once the grid is gone
+    em+=vec3(1.,.72,.4)*step(.9975,hash31(vec3(floor(cell),seed+9.)))*win*inside*(1.-pw)*.8*step(px.x,.8);
     alb=mix(alb,vec3(.02,.024,.028),win);
+    // blown windows: empty dark holes, then whole panels peeled back to slab and insulation
+    float sharp=1.-smoothstep(.22,.6,max(px.x,px.y)); float blown=mix(dm*.4,step(hash31(vec3(floor(cell),seed+21.)),dm*.5),sharp)*win; em*=1.-blown*.93; alb=mix(alb,vec3(.006),blown);
+    vec2 pq=vec2(vUV.x/19.+seed*.37,vUV.y/26.); float tear=texture2D(uNoise2,pq).a*.6+texture2D(uNoise2,pq*3.3).b*.4;
+    float rip=smoothstep(0.,.02,dm*.62-.12-tear*.72+.1*hash11(seed))*step(24.,vTop);
+    if(rip>0.){ float slab=1.-smoothstep(.10,.16+px.y,f.y), stud=1.-smoothstep(.04,.09+px.x,abs(f.x-.5)*.5); vec3 inner=mix(vec3(.012,.011,.01),vec3(.30,.27,.19),stud*.5*step(.3,hash21(floor(cell)+seed))); inner=mix(inner,vec3(.24,.23,.22),slab); alb=mix(alb,inner,rip); em*=1.-rip; blown=max(blown,rip); }
     // stone banding and grime so big walls are not flat
-    alb*=.72+.5*texture2D(uNoise2,vec2(vUV.x/37.+seed,vUV.y/90.)).a;
+    alb*=.6+.5*texture2D(uNoise2,vec2(vUV.x/37.+seed,vUV.y/90.)).a;
     alb*=1.-.25*(1.-smoothstep(0.,.06+px.y,f.y))*(1.-glass);
-    glass=max(glass*.75,win*.6);
+    glass=max(glass*.75,win*.6)*(1.-blown);
     // floodlit crowns on some of the tall towers
     float crown=step(170.,vTop)*step(.55,h1)*smoothstep(vTop-26.,vTop-4.,vUV.y);
-    em+=mix(vec3(1.,.93,.82),vec3(.6,.8,1.),step(.7,h2))*crown*.3;
+    em+=mix(vec3(1.,.93,.82),vec3(.6,.8,1.),step(.7,h2))*crown*.3*pw;
     // street and shopfront spill on the lowest floors
-    em+=vec3(1.,.60,.29)*street*glow*alb*1.7;
+    em+=vec3(1.,.60,.29)*street*glow*alb*1.7*pw;
   }
   float ao=roof?1.:mix(.42,1.,smoothstep(-5.,70.,vUV.y));
   vec3 amb=mix(uHazeCold*1.1,uCloudLight*1.25,N.y*.5+.5)*ao;
   vec3 sun=uHazeWarm*max(dot(N,normalize(vec3(uSun.x,.22,uSun.z))),0.)*1.15*ao;
+  sun+=uSunCol*uClear*max(dot(N,normalize(uSun+vec3(0.,.12,0.))),0.)*1.5*smoothstep(-10.,120.,vP.y);
+  if(uSnow>0.){ float cover=roof?1.:smoothstep(.45,.8,texture2D(uNoise2,vec2(vUV.x,vUV.y)/23.+seed).a)*.55; alb=mix(alb,vec3(.62,.66,.7),cover*uSnow); em*=1.-cover*uSnow*.5; }
   vec3 col=alb*(amb*1.9+sun+flashOn(vP,N)*2.4)+em;
   // wet surfaces mirror the sky
   vec3 R=reflect(-V,N); float fr=mix(.035,.09,glass)+(roof?.35:.75)*pow(1.-max(dot(N,V),0.),5.);
@@ -79,7 +89,7 @@ export function buildCity(city, env, quality) {
     if (!t) tiles.set(k, t = { walls: [], roof: [], x: (Math.floor(x / TILE) + .5) * TILE, z: (Math.floor(z / TILE) + .5) * TILE, top: 0 });
     return t;
   };
-  const beacons = [];
+  const beacons = [], sites = [];
   let o = 0;
   while (o < S.length) {
     const n = S[o], type = S[o + 1] & 15, style = S[o + 1] >> 4, y0 = S[o + 2], y1 = S[o + 3], y2 = S[o + 4], seed = S[o + 5];
@@ -92,6 +102,7 @@ export function buildCity(city, env, quality) {
     if (y2 * q > 165) beacons.push(cx * q, y2 * q + 3, cz * q, seed);
     if (y1 > y0) for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
+      if ((y1 - Math.max(y0, 0)) * q > 45 && (i + o) % 3 === 0) { const ax = S[o + 2 * i], az = S[o + 2 * i + 1], bx = S[o + 2 * j], bz = S[o + 2 * j + 1], L = Math.hypot(bx - ax, bz - az) || 1; if (L * q > 10) sites.push([(ax + bx) / 2 * q, (az + bz) / 2 * q, Math.max(y0, 40) * q, y1 * q, (bz - az) / L, -(bx - ax) / L]); }
       t.walls.push(S[o + 2 * i], S[o + 2 * i + 1], S[o + 2 * j], S[o + 2 * j + 1], y0, y1, seed, style);
     }
     if (type === 1 && y2 > y1) {
@@ -188,7 +199,7 @@ export function buildCity(city, env, quality) {
   return {
     group,
     update(cam) { for (const t of list) { const v = (t.x - cam.x) ** 2 + (t.z - cam.z) ** 2 < far2; for (const m of t.meshes) m.visible = v; } },
-    stats: { walls: list.length, beacons: beacons.length / 4 },
+    sites,
   };
 }
 
@@ -205,10 +216,11 @@ function buildLand(city, env, q) {
       vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(N.y<0.) N=-N;
       vec4 n1=texture2D(uNoise2,vP.xz/310.), n2=texture2D(uNoise2,vP.zx/57.);
       vec3 veg=mix(vec3(.012,.02,.011),vec3(.035,.042,.022),n1.a*n2.a*1.6), road=vec3(.035,.036,.038)*(.6+n2.a);
-      float built=smoothstep(.03,.22,vG); vec3 alb=mix(veg,road,built);
+      float built=smoothstep(.03,.22,vG), pw=powerAt(vP.xz); vec3 alb=mix(veg,road,built);
       if(N.y<.5) alb=vec3(.06,.056,.05)*(.5+n2.a);
-      vec3 col=alb*(uCloudLight*2.2+flashOn(vP,N)*2.4);
-      col+=vec3(1.,.56,.25)*vG*vG*.13*(.35+1.3*n2.a*n1.a*2.);
+      alb=mix(alb,vec3(.6,.64,.68)*(.7+.5*n2.a),uSnow*smoothstep(.2,.6,N.y));
+      vec3 col=alb*(uCloudLight*2.2+uSunCol*uClear*.35+flashOn(vP,N)*2.4);
+      col+=vec3(1.,.56,.25)*vG*vG*.13*(.35+1.3*n2.a*n1.a*2.)*(pw*.94+.06);
       float fr=.03+.5*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N);
       col+=skyFar(vec3(R.x,abs(R.y),R.z))*fr*built*.8;
       gl_FragColor=vec4(col,d);
@@ -233,11 +245,11 @@ function buildLights(city, env, q, quality) {
   g.setDrawRange(0, Math.floor(city.lights.length / 4 * quality.streetLights));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({
     uniforms: { ...env, uPx: quality.uPx }, ...DIST_BLEND,
-    vertexShader: /* glsl */`uniform vec3 uCam; uniform float uPx; attribute vec4 aPos; varying vec3 vC;
+    vertexShader: /* glsl */`${ENV} uniform float uPx; attribute vec4 aPos; varying vec3 vC;
       void main(){
         vec3 p=vec3(aPos.x,aPos.z,aPos.y)*${q}; float d=distance(p,uCam), r=fract(sin(dot(p.xz,vec2(12.9,78.2)))*43758.5);
         float s=uPx*2.6/d; gl_PointSize=clamp(s,1.6,26.); float k=min(1.,s/1.6);
-        vC=mix(vec3(1.,.55,.22),vec3(.95,.93,.86),step(.55,r+aPos.w*.08))*(1.5+aPos.w*.5)*max(k*k,.12)*(d>${quality.cityFar.toFixed(1)}?0.:1.);
+        vC=mix(vec3(1.,.55,.22),vec3(.95,.93,.86),step(.55,r+aPos.w*.08))*(1.5+aPos.w*.5)*max(k*k,.12)*(d>${quality.cityFar.toFixed(1)}?0.:1.)*powerAt(p.xz);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: 'varying vec3 vC; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=dot(p,p); gl_FragColor=vec4(vC*exp(-r*3.2)*step(r,1.),0.); }',
   }));

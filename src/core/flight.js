@@ -11,6 +11,8 @@ function spring(s, key, target, time, dt) {
   s[key] = target + (d + t) * e;
 }
 
+const CALM = { wx: 0, wz: 0, wy: 0 };
+
 /** Height field of the tallest thing in each cell, used by the city guard. */
 export class SafetyMap {
   constructor(meta, grid) {
@@ -43,11 +45,11 @@ export class Flight {
     this.reset();
   }
   reset() {
-    const s = this.area.start;
+    const s = this.start ?? this.area.start;
     Object.assign(this, {
       x: s.x, y: s.y, z: s.z, heading: s.heading, headingRate: 0,
       bank: 0, bankV: 0, pitch: 0, pitchV: 0, speed: this.p.cruise, speedV: 0,
-      boost: 0, guard: 0, turnBack: false,
+      boost: 0, guard: 0, turnBack: false, driftX: 0, driftZ: 0, lift: 0, hurt: 0, pull: 0, sea: 0,
     });
   }
   /** How far below a safe climb-out path the plane would be, flying an arc at `rate` rad/s. */
@@ -58,14 +60,16 @@ export class Flight {
     for (let i = 0; i <= n; i++) {
       const top = this.safety.near(x, z);
       worst = Math.max(worst, top + clear - (this.y + climb * Math.max(0, i * dt - 0.7)));
-      x += Math.sin(h) * this.speed * dt; z -= Math.cos(h) * this.speed * dt;
+      x += (Math.sin(h) * this.speed + this.driftX) * dt; z += (-Math.cos(h) * this.speed + this.driftZ) * dt;
       if (i < 6) h += rate * dt;
     }
     return worst;
   }
-  step(dt, input) {
+  /** `air` = { wx, wz, wy } wind in m/s, already scaled to how hard it should push the plane. */
+  step(dt, input, air = CALM) {
+    const g = 1 - Math.exp(-dt * 1.6); this.driftX += (air.wx - this.driftX) * g; this.driftZ += (air.wz - this.driftZ) * g; this.lift += (air.wy - this.lift) * (1 - Math.exp(-dt * 2.4));
     const p = this.p, a = this.area;
-    let sx = expo(clamp(input.x, -1, 1)), sy = expo(clamp(input.y, -1, 1));
+    let sx = clamp(expo(clamp(input.x, -1, 1)) + this.pull, -1, 1), sy = expo(clamp(input.y, -1, 1));
 
     // Edge of the map: ease the plane back round toward the middle.
     const m = a.limits;
@@ -91,7 +95,7 @@ export class Flight {
     this.guard += (guard - this.guard) * (1 - Math.exp(-dt * 6));
 
     this.boost += ((input.boost ? 1 : 0) - this.boost) * (1 - Math.exp(-dt * 2.2));
-    spring(this, 'speed', p.cruise + (p.boost - p.cruise) * (input.boost ? 1 : 0), 1.1, dt);
+    spring(this, 'speed', p.cruise + (p.boost - p.cruise) * (input.boost ? 1 : 0) - this.hurt * 14, 1.1, dt);
     spring(this, 'bank', sx * p.maxBank, Math.abs(sx) > 0.02 ? p.rollTime : p.levelTime, dt);
 
     let wantPitch = sy > 0 ? sy * p.maxClimb : sy * p.maxDive;
@@ -104,12 +108,12 @@ export class Flight {
     this.headingRate = 9.81 * Math.tan(this.bank) / this.speed * p.turnGain;
     this.heading += this.headingRate * dt;
     const c = Math.cos(this.pitch);
-    this.x += Math.sin(this.heading) * c * this.speed * dt;
-    this.z -= Math.cos(this.heading) * c * this.speed * dt;
-    this.y += Math.sin(this.pitch) * this.speed * dt;
+    this.x += (Math.sin(this.heading) * c * this.speed + this.driftX) * dt;
+    this.z += (-Math.cos(this.heading) * c * this.speed + this.driftZ) * dt;
+    this.y += (Math.sin(this.pitch) * this.speed + this.lift * (1 - guard)) * dt;
 
     // Last line of defence, and the water.
-    const floor = Math.max(a.floor, this.safety.near(this.x, this.z) > 60 ? this.safety.near(this.x, this.z) + 10 : 0);
+    const floor = Math.max(a.floor + this.sea, this.safety.near(this.x, this.z) > 60 ? this.safety.near(this.x, this.z) + 10 : 0);
     if (this.y < floor) {
       this.y = Math.min(floor, this.y + Math.max(60, (floor - this.y) * 2.5) * dt);
       if (this.pitch < 0) this.pitch *= Math.exp(-dt * 6);

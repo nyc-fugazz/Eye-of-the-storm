@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import { ENV } from './env.js';
+
+const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
+const quadGeo = (n, attrs) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, s] of Object.entries(attrs)) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * s), s)); g.instanceCount = n; return g; };
+const LIT = /* glsl */`uniform sampler2D uWorld; uniform vec2 uRes;
+  void hide(float d){ if(texture2D(uWorld,gl_FragCoord.xy/uRes).a<d-3.) discard; }
+  vec3 inAir(vec3 c,vec3 p,float d){ return mix(haze(normalize(p-uCam)),c,exp(-d*uSigma*1.1)); }`;
+
+/** Everything torn loose: flying debris, blowouts, smoke, transformer flashes, spray, the probe. */
+export function buildEffects(env, quality, worldTex, res) {
+  const group = new THREE.Group(), U = { ...env, uWorld: { value: worldTex }, uRes: res };
+  const add = (g, mat, order) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; group.add(m); return m; };
+
+  // ---------- debris tumbling past on the wind ----------
+  const nD = quality.debris, dg = quadGeo(nD, { aSeed: 4 }); for (let i = 0; i < nD * 4; i++) dg.attributes.aSeed.array[i] = Math.random();
+  const uOff = { value: new THREE.Vector3() }, uAmt = { value: 0 };
+  add(dg, new THREE.ShaderMaterial({ uniforms: { ...U, uOff, uAmt }, side: THREE.DoubleSide,
+    vertexShader: /* glsl */`uniform vec3 uCam,uOff; uniform float uTime,uAmt; attribute vec4 aSeed; varying vec3 vP,vN; varying vec3 vC; varying vec2 vQ;
+      const float B=210.; mat3 rx(vec3 a,float t){ float c=cos(t),s=sin(t); vec3 q=a*(1.-c); return mat3(q.x*a.x+c,q.x*a.y+s*a.z,q.x*a.z-s*a.y,q.y*a.x-s*a.z,q.y*a.y+c,q.y*a.z+s*a.x,q.z*a.x+s*a.y,q.z*a.y-s*a.x,q.z*a.z+c); }
+      void main(){ float k=aSeed.w, big=step(.9,k); vec3 p=mod(aSeed.xyz*B+uOff*(.8+.35*fract(k*7.))+vec3(0.,sin(uTime*(1.+k)+k*40.)*6.,0.),B)-B*.5;
+        float on=step(fract(k*13.7),uAmt)*smoothstep(105.,80.,length(p))*smoothstep(9.,16.,length(p)); vec2 s=mix(vec2(.10,.14)+.35*fract(k*31.)*vec2(1.,.6),vec2(1.7,.75),big*step(.4,fract(k*57.)));
+        mat3 R=rx(normalize(vec3(k-.5,fract(k*5.)-.5,.4)),uTime*(5.+9.*fract(k*17.))+k*60.); vN=R*vec3(0.,0.,1.); vQ=position.xy; vP=uCam+p+R*(vec3(position.xy*s*on,0.));
+        float c=fract(k*91.); vC=c<.3?vec3(.35,.34,.31):c<.5?vec3(.05,.07,.03):c<.7?vec3(.16,.11,.06):c<.85?vec3(.09,.10,.11):vec3(.32,.09,.03); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: /* glsl */`${ENV}${LIT} varying vec3 vP,vN,vC; varying vec2 vQ; void main(){ float d=distance(vP,uCam); hide(d); if(length(max(abs(vQ)-.55-.4*hash21(floor(vQ*3.)+vC.xy*9.),0.))>.12) discard; vec3 N=normalize(vN); if(dot(N,uCam-vP)<0.) N=-N;
+      vec3 c=vC*(mix(uHazeCold,uCloudLight*1.6,N.y*.5+.5)*2.+flashOn(vP,N)*2.)+pow(max(dot(reflect(normalize(vP-uCam),N),vec3(0.,1.,0.)),0.),12.)*uCloudLight*.8; gl_FragColor=vec4(inAir(c,vP,d),1.); }` }), 12);
+
+  // ---------- blowouts: glass and cladding bursting off a facade ----------
+  const NB = quality.bursts, PER = 70, bg = quadGeo(NB * PER, { aO: 4, aN: 4, aS: 4 }); { const s = bg.attributes.aS.array, o = bg.attributes.aO.array; for (let i = 0; i < s.length; i++) s[i] = Math.random(); for (let i = 3; i < o.length; i += 4) o[i] = -99; }
+  add(bg, new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
+    vertexShader: /* glsl */`uniform vec3 uCam; uniform float uTime; uniform vec2 uWind; attribute vec4 aO,aN,aS; varying vec3 vP,vN; varying float vK; varying vec2 vQ;
+      void main(){ float t=uTime-aO.w; vec3 w=vec3(uWind.x,0.,uWind.y); float live=step(0.,t)*step(t,7.); vec3 n=vec3(aN.x,0.,aN.y), s=vec3(-n.z,0.,n.x);
+        vec3 p=aO.xyz+s*(aS.x-.5)*aN.z+vec3(0.,(aS.y-.5)*aN.w,0.); float t0=max(t-aS.z*.9,0.), dr=1.-exp(-t0*.7); float big=step(.86,aS.w);
+        p+=(n*(8.+16.*aS.x)+vec3(0.,(aS.y-.35)*12.,0.))*dr+w*(t0-dr/.7)*(.5+.5*aS.w)-vec3(0.,1.,0.)*(t0*t0*mix(1.8,1.,big)); p.x+=sin(t0*3.+aS.w*50.)*1.5*dr;
+        float a=t0*(4.+9.*aS.z)+aS.w*30.; vec3 X=normalize(vec3(cos(a),sin(a*.7),sin(a))), Y=normalize(cross(X,vec3(sin(a*.6),.4,cos(a*.8)))); vN=cross(X,Y); vec2 z=mix(vec2(.35,.5)*(.5+aS.y),vec2(2.4,1.5)*(.6+aS.x),big);
+        z=max(z,vec2(.0011*distance(p,uCam))); vP=p+(X*position.x*z.x+Y*position.y*z.y)*live*step(.001,t0); vK=big; vQ=position.xy; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: /* glsl */`${ENV}${LIT} varying vec3 vP,vN; varying float vK; varying vec2 vQ; void main(){ float d=distance(vP,uCam); hide(d); vec3 N=normalize(vN), V=(uCam-vP)/d; vec3 R=reflect(-V,N); R.y=abs(R.y);
+      vec3 gl=skyFar(R)*1.5+pow(max(R.y,0.),7.)*uCloudLight*3.+flashOn(vP,R)*1.6, pn=vec3(.2,.19,.17)*(uCloudLight*2.4+flashOn(vP,N)*2.); gl_FragColor=vec4(inAir(mix(gl,pn,vK),vP,d),1.); }` }), 11);
+  let bi = 0;
+  const burst = (x, y, z, nx, nz, w = 16, h = 14) => { const { aO, aN } = bg.attributes; for (let i = bi * PER; i < (bi + 1) * PER; i++) { aO.array.set([x, y, z, env.uTime.value], i * 4); aN.array.set([nx, nz, w, h], i * 4); } aO.needsUpdate = aN.needsUpdate = true; bi = (bi + 1) % NB; };
+
+  // ---------- soft puffs: engine smoke, facade dust, sea spray, steam ----------
+  const NP = quality.puffs, pg = quadGeo(NP, { aO: 4, aV: 4, aC: 4 }); for (let i = 3; i < NP * 4; i += 4) pg.attributes.aO.array[i] = -99;
+  add(pg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: /* glsl */`uniform vec3 uCam; uniform float uTime; uniform vec2 uWind; attribute vec4 aO,aV,aC; varying vec2 vQ; varying vec4 vC; varying vec3 vP; varying float vR;
+      void main(){ float life=abs(aC.w), t=(uTime-aO.w)/life; float on=step(0.,t)*step(t,1.); float s=aV.w*(.35+1.5*sqrt(max(t,0.))); vec3 p=aO.xyz+aV.xyz*(1.-exp(-t*3.))*life*.33+vec3(uWind.x,1.2,uWind.y)*t*life*.55;
+        float a=aO.w*7.+t*1.2; vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xy; vQ=position.xy; vR=fract(aO.w*3.7); vC=vec4(aC.rgb,smoothstep(0.,.06,t)*(1.-t)*(1.-t)); vP=p; vec4 m=viewMatrix*vec4(p,1.); m.xy+=q*s*on; gl_Position=projectionMatrix*m; }`,
+    fragmentShader: /* glsl */`${ENV}${LIT} varying vec2 vQ; varying vec4 vC; varying vec3 vP; varying float vR; void main(){ float d=distance(vP,uCam); float wd=texture2D(uWorld,gl_FragCoord.xy/uRes).a; float n=texture2D(uNoise2,vQ*.17+vR).a; float a=smoothstep(1.,.1,length(vQ)+(n-.5)*.9)*vC.a*clamp((wd-d)/6.,0.,1.)*smoothstep(3.,14.,d);
+      vec3 c=vC.rgb*(uCloudLight*2.+uHazeCold+uSunCol*uClear*.3+flashOn(vP,vec3(0.,1.,0.))*1.2); a*=.75; gl_FragColor=vec4(inAir(c,vP,d)*a,a); }` }), 14);
+  let pi = 0;
+  const puff = (p, v, size, life, c) => { const { aO, aV, aC } = pg.attributes; aO.array.set([p.x, p.y, p.z, env.uTime.value], pi * 4); aV.array.set([v.x, v.y, v.z, size], pi * 4); aC.array.set([...c, life], pi * 4); aO.needsUpdate = aV.needsUpdate = aC.needsUpdate = true; pi = (pi + 1) % NP; };
+
+  // ---------- transformer flashes ----------
+  const uArc = { value: new THREE.Vector4() }, uArcC = { value: new THREE.Vector3(.25, .8, 1) }, ag = quadGeo(1, {});
+  const arcMesh = add(ag, new THREE.ShaderMaterial({ uniforms: { ...U, uArc, uArcC }, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+    vertexShader: 'uniform vec4 uArc; varying vec2 vQ; void main(){ vQ=position.xy; vec4 m=viewMatrix*vec4(uArc.xyz,1.); m.xy+=position.xy*260.; m.z+=30.; gl_Position=projectionMatrix*m; }',
+    fragmentShader: /* glsl */`${ENV}${LIT} uniform vec4 uArc; uniform vec3 uArcC; varying vec2 vQ; void main(){ float d=distance(uArc.xyz,uCam), wd=texture2D(uWorld,gl_FragCoord.xy/uRes).a; float r=length(vQ), vis=smoothstep(-260.,40.,wd-d); float a=atan(vQ.y,vQ.x); float sp=pow(texture2D(uNoise2,vec2(a*.5,uTime*.7)).a,3.)*exp(-r*7.)*2.5;
+      gl_FragColor=vec4((uArcC*(exp(-r*r*16.)*.8+exp(-r*4.)*.16*step(r,1.)*(1.-r)+sp*(1.-r))*2.6+vec3(1.)*exp(-r*r*420.)*14.)*uArc.w*vis*exp(-d*uSigma*.7)*step(r,1.),0.); }` }), 13);
+
+  // ---------- bridge lamps and emergency lights share one point cloud ----------
+  // ---------- dropsonde under a small chute ----------
+  const probe = new THREE.Group(), lm = (c, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, side: THREE.DoubleSide, emissive: c, emissiveIntensity: e });
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 1.5, 12), lm(0xe8e8e4)); probe.add(can, new THREE.Mesh(new THREE.CylinderGeometry(.165, .165, .25, 12).translate(0, -.3, 0), lm(0xff5a1c, .5)));
+  const chute = new THREE.Mesh(new THREE.SphereGeometry(1.7, 16, 6, 0, Math.PI * 2, 0, Math.PI * .42).scale(1, .8, 1).translate(0, 3.6, 0), lm(0xff6a2b, .25)); probe.add(chute);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; probe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, .7, 0), new THREE.Vector3(Math.cos(a) * 1.62, 3.95, Math.sin(a) * 1.62)]), new THREE.LineBasicMaterial({ color: 0x999999 }))); }
+  const lamp = new THREE.PointLight(0xff4422, 0, 30); probe.add(lamp); probe.visible = false; probe.traverse((o) => { o.frustumCulled = false; }); group.add(probe);
+
+  const off = uOff.value;
+  return {
+    group, burst, puff, probe, chute, uArc, uArcC,
+    update(dt, camDelta, wind, debris) {
+      off.x += wind.x * dt * .9 - camDelta.x; off.y += -camDelta.y + dt * 1.5; off.z += wind.y * dt * .9 - camDelta.z; uAmt.value = debris; arcMesh.visible = uArc.value.w > .003;
+    },
+  };
+}
+
+/** Bridge cable lamps, lit until their district fails. World pass. */
+export function buildLamps(geo, env, quality) {
+  const m = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: { ...env, uPx: quality.uPx }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: `${ENV} uniform float uPx; varying float vA; void main(){ float d=distance(position,uCam), s=uPx*2./d; gl_PointSize=clamp(s,1.7,16.); vA=max(min(1.,s/1.7),.35)*powerAt(position.xz)*smoothstep(12000.,7000.,d); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    fragmentShader: 'varying float vA; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=dot(p,p); gl_FragColor=vec4(vec3(1.,.87,.66)*2.6*vA*exp(-r*3.5)*step(r,1.),0.); }' }));
+  m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 5; return m;
+}

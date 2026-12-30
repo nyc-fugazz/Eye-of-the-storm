@@ -3,7 +3,7 @@ import os, sys, math, urllib.request
 import pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.parquet as pq, pyarrow.fs as fs
 OUT = sys.argv[1]; os.makedirs(f'{OUT}/elev', exist_ok=True)
 RELEASE = os.environ.get('OVERTURE_RELEASE', '2026-12-16.0')   # old releases are removed; list the bucket for the current one
-BOX = (-74.075, 40.690, -73.925, 40.835)
+BOX = (-74.080, 40.682, -73.925, 40.835)
 kw = {}
 if os.environ.get('HTTPS_PROXY'): kw['proxy_options'] = os.environ['HTTPS_PROXY']
 if os.environ.get('SSL_CERT_FILE'): kw['tls_ca_file_path'] = os.environ['SSL_CERT_FILE']
@@ -15,7 +15,9 @@ def pull(theme, typ, cols, name):
 pull('buildings', 'building', ['id', 'geometry', 'height', 'num_floors', 'has_parts', 'names', 'class', 'subtype'], 'buildings')
 pull('buildings', 'building_part', ['id', 'building_id', 'geometry', 'height', 'min_height', 'num_floors', 'roof_shape', 'roof_height'], 'parts')
 pull('base', 'water', ['id', 'geometry', 'subtype', 'class', 'names'], 'water')
-pull('base', 'infrastructure', ['id', 'geometry', 'subtype', 'class'], 'infra')
+pull('base', 'infrastructure', ['id', 'geometry', 'subtype', 'class', 'names'], 'infra')
+pull('base', 'land_use', ['id', 'geometry', 'subtype', 'class', 'names'], 'landuse')
+pull('base', 'land', ['id', 'geometry', 'subtype', 'class'], 'land')
 pull('transportation', 'segment', ['id', 'geometry', 'subtype', 'class'], 'roads')
 n = 2**13
 tile = lambda lon, lat: (int((lon+180)/360*n), int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n))

@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+
+const R = Math.random, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+
+/** Runs one flight: reach the core, drop the probe, get out. Also decides what breaks, and when. */
+export class Mission {
+  constructor(ctx) { Object.assign(this, ctx); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm); }
+  reset(storm) {
+    Object.assign(this, { storm, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, say: this.say });
+    this.fx.probe.visible = false; storm.reset?.();
+    const e = this.env; e.uBore.value.set(storm.bore ? storm.bore.z : 9e4, storm.bore ? storm.bore.height : 0, 85, storm.bore ? 1.1 : 0);
+  }
+  radio(key, hold = 5.5) { const s = this.storm.radio[key]; if (!s || this.said.has(key)) return; this.said.add(key); this.ui.radio(s, hold); this.audio.squelch(); }
+  hurt(n, thump = true) { if (this.phase === 'done' || this.phase === 'lost') return; this.hull = Math.max(0, this.hull - n); this.jolt = Math.max(this.jolt, Math.min(1.4, .35 + n * .1)); this.hurtFlash = Math.min(1, this.hurtFlash + n * .05); if (thump) this.audio.thump(n / 8); }
+  update(dt, playing) {
+    const { storm, flight: f, env, fx, W } = this; this.t += playing ? dt : dt * .15; const t = this.t;
+    storm.tick?.(dt, t, this);
+    storm.sample(f.x, f.y, f.z, t, W);
+    const gust = Math.sin(t * 1.9) * .5 + Math.sin(t * 3.7 + 1) * .3 + Math.sin(t * 7.3 + 2) * .2;
+    const push = storm.push ?? .3; this.air.wx = W.wx * push; this.air.wz = W.wz * push; this.air.wy = gust * 8 * W.turb + (W.up ?? 0);
+    this.near += (clamp(W.damage * 1.1 - .05, 0, 1) - this.near) * (1 - Math.exp(-dt));
+
+    // Citywide state: damage, blackout and surge all build over the run.
+    const k = clamp(t / (storm.build ?? 130), 0, 1), D = env.uDmg.value;
+    D.x = lerp(.5, .95, k) * (storm.damage ?? 1); D.y = (.12 + .42 * this.near) * (storm.damage ?? 1);
+    env.uDark.value = lerp(.25, 1, clamp(k * 1.25, 0, 1)) * (storm.blackout ?? 1);
+    env.uWave.value.y = lerp(.25, storm.surge ?? 0, k); env.uWave.value.x = storm.waves ?? 1.5;
+    if (storm.bore) { const b = env.uBore.value; b.x -= storm.bore.speed * dt * (playing ? 1 : 0); b.y = storm.bore.height * THREE.MathUtils.smoothstep(b.x, storm.bore.until, storm.bore.until + 2500); if (Math.abs(b.x - f.z) < 1500) this.radio('bore'); }
+
+    this.peakWind = Math.max(this.peakWind, W.wind); this.minP = Math.min(this.minP, W.pressure);
+    if (!playing) return;
+    this.script(dt); this.wear(dt); this.wreck(dt);
+    this.jolt *= Math.exp(-dt * 2.6); this.hurtFlash *= Math.exp(-dt * 1.8); this.zap *= Math.exp(-dt * 7);
+    f.hurt = 1 - this.hull / 100; const [a, b, c, d] = this.engines; f.pull = ((a + b) - (c + d)) * .07 * (this.phase === 'lost' ? 0 : 1);
+  }
+  script() {
+    const { W, storm, t } = this;
+    if (t > 1.2) this.radio('start'); if (W.band > .5) this.radio('band'); if (t > 34) this.radio('dark');
+    if (this.phase === 'in') {
+      if (W.core < (storm.wallAt ?? 5200)) this.radio('wall'); if (W.wall > .7) this.radio('inwall'); if (W.eye > .6) this.radio('eye');
+      if (W.core < storm.coreRadius) { this.phase = 'drop'; this.dropT = 0; this.fx.probe.visible = true; this.probeV = -4; this.probeP = new THREE.Vector3(this.flight.x, this.flight.y - 5, this.flight.z); this.radio('probe'); this.audio.release(); this.onCut?.(); }
+    } else if (this.phase === 'drop') {
+      if (this.dropT > (storm.dropShot ?? 5)) { this.phase = 'out'; this.radio('out'); this.onCut?.(); }
+    } else if (this.phase === 'out') {
+      if (W.wall > .5) this.radio('outwall');
+      if (W.core > storm.escapeRadius) { this.phase = 'done'; this.radio('done'); this.ui.debrief(this, true); }
+    }
+  }
+  /** What the storm does to the airframe. */
+  wear(dt) {
+    const { W, flight: f, storm } = this;
+    if (this.phase === 'lost') { this.lostT += dt; return; }
+    if (this.phase === 'done' || this.phase === 'drop') return;
+    if (W.turb > 1) this.hurt((W.turb - .9) * dt * (storm.wearRate ?? 1.1) * (1 + f.boost * .4), false);
+    if ((this.hitT -= dt) < 0) {
+      this.hitT = .8 + R() * 2.4; const low = 1 - THREE.MathUtils.smoothstep(f.y, 140, 480), risk = (W.debris ?? W.damage * low) * .34 + (W.hail ?? 0) * .6;
+      if (R() < risk) this.hurt(2 + R() * 4.5);
+    }
+    if (W.wall > .6 && R() < dt * .045) { this.zap = 1; this.hurt(6); this.audio.thunder(60, true); this.radio('struck'); }
+    // Engines go one at a time, worst side first.
+    const out = this.hull < 18 ? 2 : this.hull < 46 ? 1 : 0; for (let i = 0; i < out; i++) { const e = [0, 2][i]; if (this.engines[e]) { this.engines[e] = 0; this.audio.thump(1.6); this.ui.radio(i ? 'Second engine gone. Nurse her out of there.' : 'Engine one is out. She will pull left. Fly through it.', 5); } }
+    if (this.hull <= 0) { this.phase = 'lost'; this.lostT = 0; this.ui.debrief(this, false); }
+    if ((this.smokeT -= dt) < 0 && this.hull < 72) {
+      this.smokeT = .045 + this.hull * .0009; const h = f.heading, side = -7.7 * Math.cos(f.bank), c = Math.cos(h), s = Math.sin(h), dead = !this.engines[0];
+      this.fx.puff({ x: f.x + side * c - 4 * s, y: f.y + .4 - side * Math.sin(-f.bank) * -1, z: f.z + side * s + 4 * c }, { x: s * 20, y: 1, z: -c * 20 }, dead ? 5 : 2.6, dead ? 2.2 : 1.1, dead ? [.05, .05, .055] : [.3, .31, .32]);
+    }
+  }
+  /** What the storm does to the city, staged where the player can see it. */
+  wreck(dt) {
+    const { W, flight: f, env, fx, city, storm } = this, now = env.uTime.value, fx0 = Math.sin(f.heading), fz0 = -Math.cos(f.heading);
+    const ahead = (min, max, spread) => { const a = f.heading + (R() - .5) * spread, r = min + R() * (max - min); return [f.x + Math.sin(a) * r, f.z - Math.cos(a) * r]; };
+    // Windows and cladding
+    if ((this.burstT -= dt) < 0) {
+      this.burstT = lerp(1.1, .1, this.near) * (.5 + R()); const S = city.sites; let best = null, bs = 1e9;
+      for (let i = 0; i < 70; i++) { const s = S[(R() * S.length) | 0], dx = s[0] - f.x, dz = s[1] - f.z, r = Math.hypot(dx, dz), c = (dx * fx0 + dz * fz0) / r, face = -(s[4] * dx + s[5] * dz) / r; if (r < 180 || r > 1300 || c < .72 || face < .05) continue; const q = r * (1.6 - c) - face * 200; if (q < bs) { bs = q; best = s; } }
+      if (best && R() < .25 + this.near) { const y = lerp(best[2], best[3], .3 + R() * .7); fx.burst(best[0] + best[4], y, best[1] + best[5], best[4], best[5], 10 + R() * 22, 8 + R() * 26); fx.puff({ x: best[0] + best[4] * 4, y, z: best[1] + best[5] * 4 }, { x: best[4] * 10, y: 2, z: best[5] * 10 }, 9 + R() * 10, 3.5, [.32, .31, .29]); this.audio.glass(bs); }
+    }
+    // Transformers: a small red flash, then the big blue one, in a stuttering series
+    if (storm.arcs !== 0) {
+      const A = fx.uArc.value, C = fx.uArcC.value;
+      if ((this.arcT -= dt) < 0) { this.arcT = lerp(5, 1.3, this.near) * (.6 + R() * .9); for (let i = 0; i < 14; i++) { const [x, z] = ahead(450, 3300, 1.5); if (city.glowAt(x, z) > .2) { A.set(x, city.groundAt(x, z) + 14, z, 0); this.arcLife = 0; this.arcD = Math.hypot(x - f.x, z - f.z); this.audio.arc(this.arcD); break; } } }
+      this.arcLife += dt; const a = this.arcLife; let v = 0; if (a < .12) { v = .3; C.set(1, .3, .12); } else if (a < 1.9) { v = Math.exp(-(a - .12) * 1.5) * (.45 + .55 * Math.abs(Math.sin(a * 47) * Math.sin(a * 19))); C.set(.22, .72, 1); }
+      A.w = v; const F = env.uFlash.value[2]; F.set(A.x, A.y + 30, A.z, v * 3.2); env.uFlashCol.value[2].copy(C);
+    }
+    // Spray torn off the crests when flying low over water
+    if ((this.sprayT -= dt) < 0) { this.sprayT = .07; const [x, z] = ahead(60, 420, 1.3), s = this.sea.shore(x, z); if (f.y < 260 && s > 25 && (storm.waves ?? 0) > 3) { const y = this.sea.height(x, z); if (y > 1.5 + this.sea.level) fx.puff({ x, y: y + 1, z }, { x: 0, y: 5, z: 0 }, 6 + R() * 10, 1.8, [.62, .66, .68]); } }
+  }
+}

@@ -1,0 +1,42 @@
+// Renders fixed test scenes in a laptop and an iPhone landscape viewport, saves JPEGs, a contact sheet and frame times.
+// Usage: node tools/review.mjs [storm] [scene,scene] [--laptop|--phone] [--scratch dir]
+// Frame times here come from a software renderer. They only compare one build with another; they are not device frame rates.
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync, writeFileSync } from 'node:fs';
+const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright');
+const args = process.argv.slice(2), flag = (f) => args.includes(f), sc = args.indexOf('--scratch'), scratch = sc >= 0 ? args[sc + 1] : null, plain = args.filter((a, i) => !a.startsWith('--') && !(sc >= 0 && i === sc + 1));
+// x, y, z, heading (rad), t (mission seconds), then optional extra JS run before the frames
+const SCENES = {
+  hurricane: {
+    harbor: { x: -500, y: 150, z: 8900, h: .08, t: 8, js: 'g.env.uBore.value.x=7750' }, battery: { x: -250, y: 170, z: 7100, h: .12, t: 30, js: 'g.env.uBore.value.x=6500; g.boltAt=1' },
+    midriver: { x: -150, y: 120, z: 3900, h: .2, t: 60, js: 'g.boltAt=2' }, wall: { x: 0, y: 260, z: 2700, h: .05, t: 75 }, eye: { x: 150, y: 420, z: 900, h: -.6, t: 95 }, probe: { x: 250, y: 620, z: 150, h: 0, t: 100, n: 44 }, streets: { x: 700, y: 330, z: 4300, h: .35, t: 110, js: 'g.boltAt=1' }, hurt: { x: 0, y: 300, z: -3500, h: .3, t: 140, js: 'g.mission.phase="out"; g.mission.hull=20', n: 34 },
+  },
+};
+export { SCENES };
+const storms = plain[0] ? [plain[0]] : Object.keys(SCENES), only = plain[1]?.split(',');
+const out = scratch ?? `reviews/${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`; mkdirSync(out, { recursive: true });
+const srv = spawn('npx', ['vite', 'preview', '--port', '4199', '--strictPort'], { stdio: 'ignore', detached: true }); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 300)); if (await fetch('http://localhost:4199/').then((r) => r.ok, () => false)) break; }
+const views = [['laptop', { viewport: { width: 1280, height: 720 } }, 'ultra'], ['phone', (({ defaultBrowserType, ...d }) => ({ ...d, deviceScaleFactor: 1, viewport: { width: 852, height: 393 } }))(devices['iPhone 15 Pro landscape']), 'mobile']].filter(([n]) => (flag('--laptop') ? n === 'laptop' : flag('--phone') ? n === 'phone' : true));
+const report = {}, shots = []; let failed = false;
+const jobs = []; for (const storm of storms) for (const [n, v, q] of views) for (const [name, s] of Object.entries(SCENES[storm])) if (!only || only.includes(name)) jobs.push({ storm, n, v, q, name, s });
+async function worker() {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (let j; (j = jobs.shift());) {
+    const c = await b.newContext(j.v), p = await c.newPage(), errs = new Set();
+    p.on('console', (m) => { if (m.type() === 'error') { const t = m.text(), l = t.split('\n').filter((x) => /^(ERROR|>)/.test(x)).slice(0, 5).join('\n'); errs.add((l || t).slice(0, 700)); } }); p.on('pageerror', (e) => errs.add(e.message + (e.stack ?? '').slice(0, 300)));
+    try {
+      await p.goto(`http://localhost:4199/?manual&q=${j.q}&storm=${j.storm}`); await p.waitForFunction('window.gameReady', null, { timeout: 90000 });
+      const r = await p.evaluate(({ storm, s }) => {
+        const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm); g.bolts.next = 1e9; g.boltAt = 0; Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
+        new Function('g', s.js ?? '')(g); g.cut(); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
+        g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null); const px = new Uint8Array(4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); T.push(0); const a = performance.now(); g.frame(1e-4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null);
+        return { softwareMsPerFrame: Math.round(performance.now() - a), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, hull: +g.mission.hull.toFixed(0), y: Math.round(g.flight.y), phase: g.mission.phase };
+      }, j);
+      await p.addStyleTag({ content: '#start{display:none!important}#hud{opacity:1!important;transition:none!important}#boost{display:' + (j.n === 'phone' ? 'grid' : 'none') + '!important}' }); await p.waitForTimeout(400);
+      const f = `${j.storm}-${j.name}-${j.n}.jpg`; await p.screenshot({ path: `${out}/${f}`, type: 'jpeg', quality: 80 }); shots.push(f); report[f] = r; console.log(f, JSON.stringify(r));
+    } catch (e) { errs.add(String(e).slice(0, 400)); }
+    if (errs.size) { failed = true; console.log('ERRORS', j.name, j.n, [...errs].join('\n').slice(0, 2500)); } await c.close();
+  }
+  await b.close();
+}
+await Promise.all([worker(), worker()]);
+writeFileSync(`${out}/frames.json`, JSON.stringify(report, null, 1)); try { process.kill(-srv.pid); } catch {} console.log(out, failed ? 'WITH ERRORS' : 'clean'); process.exit(failed ? 1 : 0);

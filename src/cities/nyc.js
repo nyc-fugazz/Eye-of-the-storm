@@ -6,9 +6,9 @@ export default {
   area: {
     start: { x: -330, y: 190, z: 4300, heading: 0.12 },
     centre: { x: 0, z: -600 },
-    limits: [-3000, 3700, -5900, 5900],
+    limits: [-5200, 5600, -8600, 11200],
     floor: 22,
-    ceiling: 1050,
+    ceiling: 1300,
   },
   // Tall, exposed points that attract lightning.
   strikePoints: [

@@ -91,13 +91,15 @@ export function buildOrion() {
     })); m.position.set(x, y, z); body.add(m); return m.material.uniforms.i;
   };
   glow([1, .06, .03], 15.2, .5, 1.3, 2.6); glow([.05, 1, .25], -15.2, .5, 1.3, 2.6); glow([1, .95, .85], 0, 1.05, -L * .56, 2);
+  const elmo = [glow([.35, .45, 1], 15.3, .5, 2.6, 3.4), glow([.35, .45, 1], -15.3, .5, 2.6, 3.4), glow([.35, .45, 1], 0, -.3, L * .44 + 2.8, 2.6)];
   const strobes = [glow([1, 1, 1], 15.2, .52, .3, 7), glow([1, 1, 1], -15.2, .52, .3, 7)], beacon = [glow([1, .07, .03], 0, 6.75, -15.4, 4), glow([1, .07, .03], 0, -2.0, 0, 3)];
 
   root.traverse((o) => { o.frustumCulled = false; });
   return {
     root,
-    update(t, dt, flight, shake) {
-      for (const p of root.userData.props) p.userData.disc.material.uniforms.uA.value += dt * 47;
+    update(t, dt, flight, shake, engines = [1, 1, 1, 1], charge = 0) {
+      root.userData.props.forEach((p, i) => { p.userData.disc.material.uniforms.uA.value += dt * (engines[[1, 0, 2, 3][i]] ? 47 : .8); });
+      elmo.forEach((u, i) => { u.value = charge * (.25 + .75 * Math.random()) * (Math.sin(t * 3 + i * 2) > -.3 ? .5 : 0); });
       for (const [w, s] of flex) w.rotation.z = s * (.02 + shake * .022 + Math.abs(flight.bank) * .018);
       const k = t % 1.25, st = k < .05 || (k > .13 && k < .18) ? 1 : 0; strobes.forEach((u) => { u.value = st * 1.5; });
       const b = Math.pow(Math.max(0, Math.sin(t * 4.2)), 8); beacon.forEach((u) => { u.value = b; });
