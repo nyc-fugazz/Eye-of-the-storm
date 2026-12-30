@@ -1,28 +1,29 @@
 import * as THREE from 'three';
+import { Extras } from './extras.js';
 
 const R = Math.random, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /** Runs one flight. The mission module sets the job; this decides what breaks, and when, and keeps score. */
 export class Mission {
-  constructor(ctx) { Object.assign(this, ctx); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm, this.job); }
+  constructor(ctx) { Object.assign(this, ctx); this.x = new Extras(this, ctx.landmarks ?? []); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm, this.job); }
   reset(storm, job) {
     this.job?.end?.(this);
     Object.assign(this, { storm, job, closeT: -1, won: false, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, surf: 0, bonus: 0, skim: 0, skims: 0, wallT: 0, wallB: 0, ownBore: false, talkT: 0, ice: 0, trail: [], offset: storm.jobs?.[job.id]?.offset ?? 0, core: storm.core });
-    this.fx.probe.visible = false; this.fx.reset(); storm.reset?.();
+    this.fx.probe.visible = false; this.fx.reset(); this.x.reset(); this.gush = 0; this.endT = 0; if (this.twist === 'paper') this.hull = 50; if (this.twist === 'dark') this.env.uOut.value = 1; storm.reset?.();
     const e = this.env; e.uBore.value.set(storm.bore ? storm.bore.z : 9e4, storm.bore ? storm.bore.height : 0, 85, storm.bore ? 1.1 : 0);
     return job.start(this) ?? null;
   }
   /** A one-off line. Unlike storm lines it waits its turn, so two never overlap. */
   say(key, text, hold = 5) { if (this.said.has(key) || this.t < this.talkT || this.phase === 'done' || this.phase === 'lost') return; this.said.add(key); this.talkT = this.t + hold * .8; this.ui.radio(text, hold); this.audio.squelch(); }
   /** Flying worth noticing. */
-  style(text, pts) { if (this.phase === 'done' || this.phase === 'lost') return; this.bonus += pts; this.ui.style(text); this.audio.chime(Math.min(6, this.bonus / 12)); }
+  style(text, pts) { if (this.phase === 'done' || this.phase === 'lost') return; this.bonus += pts * .6; this.x.add(text, pts * 12); }
   finish(won) { if (this.phase === 'done' || this.phase === 'lost') return; this.phase = won ? 'done' : 'over'; this.won = won; this.audio.music?.sting(won); this.result(won); if (!won) this.phase = 'done'; }
   result(won) {
     const job = Math.min(1, this.job.score(this)), parts = [job * 70, won ? this.hull * .2 : 0, Math.min(10, this.bonus / 8)].map(Math.round), pts = parts[0] + parts[1] + parts[2], grade = !won ? 'D' : pts >= 90 ? 'S' : pts >= 78 ? 'A' : pts >= 62 ? 'B' : 'C';
-    this.ui.debrief(this, won, pts, grade, parts);
+    const free = !!this.job.free; this.ui.debrief(this, { won, pts, grade: free ? '' : grade, parts, free, extra: this.x.score, score: (free ? 0 : (parts[0] + parts[1]) * 100) + this.x.score });
   }
   radio(key, hold = 5.5) { const s = this.storm.radio[key]; if (!s || this.said.has(key)) return; this.said.add(key); this.talkT = this.t + hold * .8; this.ui.radio(s, hold); this.audio.squelch(); }
-  hurt(n, thump = true) { if (this.phase === 'done' || this.phase === 'lost') return; this.hull = Math.max(0, this.hull - n); this.jolt = Math.max(this.jolt, Math.min(1.4, .35 + n * .1)); this.hurtFlash = Math.min(1, this.hurtFlash + n * .05); if (thump) this.audio.thump(n / 8); }
+  hurt(n, thump = true) { if (this.x.charge > 0) return; if (this.phase === 'done' || this.phase === 'lost') return; this.hull = Math.max(0, this.hull - n); this.jolt = Math.max(this.jolt, Math.min(1.4, .35 + n * .1)); this.hurtFlash = Math.min(1, this.hurtFlash + n * .05); if (thump) this.audio.thump(n / 8); }
   update(dt, playing) {
     const { storm, flight: f, env, fx, W } = this; this.t += playing ? dt : dt * .15; const t = this.t;
     storm.tick?.(dt, t, this);
@@ -39,13 +40,13 @@ export class Mission {
     // Citywide state: damage, blackout and surge all build over the run.
     const k = clamp(t / (storm.build ?? 130), 0, 1), D = env.uDmg.value;
     D.x = lerp(.5, .95, k) * (storm.damage ?? 1); D.y = (.12 + .42 * this.near) * (storm.damage ?? 1);
-    env.uDark.value = lerp(.25, 1, clamp(k * 1.25, 0, 1)) * (storm.blackout ?? 1);
+    if (this.twist !== 'dark' && this.job.id !== 'lights') env.uOut.value = 0; env.uDark.value = lerp(.25, 1, clamp(k * 1.25, 0, 1)) * (storm.blackout ?? 1);
     env.uWave.value.y = lerp(.25, storm.surge ?? 0, k); env.uWave.value.x = storm.waves ?? 1.5;
     if (storm.bore && !this.ownBore) { const b = env.uBore.value; b.x -= storm.bore.speed * dt * (playing ? 1 : 0); b.y = storm.bore.height * THREE.MathUtils.smoothstep(b.x, storm.bore.until, storm.bore.until + 2500); if (t > 6 && Math.abs(b.x - f.z) < 1100) this.radio('bore'); }
 
     this.peakWind = Math.max(this.peakWind, W.wind); this.minP = Math.min(this.minP, W.pressure);
     if (!playing) return;
-    this.script(dt); this.wear(dt); this.wreck(dt);
+    this.script(dt); this.x.update(dt); this.heat = (this.x.ev ? .2 : 0) + (this.x.charge > 0 ? .3 : 0); this.wear(dt); this.wreck(dt);
     this.jolt *= Math.exp(-dt * 2.6); this.hurtFlash *= Math.exp(-dt * 1.8); this.zap *= Math.exp(-dt * 7);
     f.hurt = Math.min(1.4, 1 - this.hull / 100 + this.ice * .7); const [a, b, c, d] = this.engines; f.pull = ((a + b) - (c + d)) * .07 * (this.phase === 'lost' ? 0 : 1);
   }
@@ -65,7 +66,7 @@ export class Mission {
     const { W, flight: f, storm } = this;
     if (this.phase === 'lost') { this.lostT += dt; return; }
     if (this.phase === 'done' || this.phase === 'drop') return;
-    if (W.turb > 1) this.hurt((W.turb - .9) * dt * (storm.wearRate ?? 1.1) * (1 + f.boost * .4), false);
+    if (W.turb > 1) this.hurt((W.turb - .9) * dt * .8 * (storm.wearRate ?? 1.1) * (1 + f.boost * .4), false);
     if ((this.hitT -= dt) < 0) {
       this.hitT = .8 + R() * 2.4; const low = 1 - THREE.MathUtils.smoothstep(f.y, 140, 480), risk = (W.debris ?? W.damage * low) * .34 + (W.hail ?? 0) * .6;
       if (R() < risk) this.hurt(2 + R() * 4.5);

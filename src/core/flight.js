@@ -81,7 +81,8 @@ export class Flight {
     let sx = clamp(expo(clamp(input.x, -1, 1)) + this.pull, -1, 1), sy = expo(clamp(input.y, -1, 1));
 
     // A light hand on the yoke: with the stick near centre, drift the nose onto whatever the marker points at.
-    if (air.aim && Math.abs(air.aim) < .5) sx = clamp(sx + clamp(air.aim * 1.1, -.2, .2) * Math.max(0, 1 - Math.abs(sx) * 2.5), -1, 1);
+    this.busy = Math.max(0, (this.busy ?? 0) - dt); if (Math.hypot(input.x, input.y) > .12) this.busy = 1.2; // only while someone is flying
+    if (air.aim && Math.hypot(input.x, input.y) > .03 && Math.abs(air.aim) < .5) sx = clamp(sx + clamp(air.aim * 1.1, -.2, .2) * Math.max(0, 1 - Math.abs(sx) * 2.5), -1, 1);
 
     // Edge of the map: ease the plane back round toward the middle.
     const m = a.limits;
@@ -108,7 +109,7 @@ export class Flight {
     this.guard += (guard - this.guard) * (1 - Math.exp(-dt * 6));
 
     this.boost += ((input.boost ? 1 : 0) - this.boost) * (1 - Math.exp(-dt * 2.2));
-    spring(this, 'speed', p.cruise + (p.boost - p.cruise) * (input.boost && guard < .3 ? 1 : 0) - this.hurt * 14 - Math.abs(sx * sx * sx) * 12, .9, dt);
+    spring(this, 'speed', p.cruise + (p.boost - p.cruise) * (input.boost && guard < .3 ? 1 : 0) + (this.super && guard < .3 ? 38 : 0) - this.hurt * 14 - Math.abs(sx * sx * sx) * 12, .9, dt);
     spring(this, 'bank', sx * p.maxBank, Math.abs(sx) > 0.02 || guard > 0 ? p.rollTime : p.levelTime, dt);
 
     let wantPitch = sy > 0 ? sy * p.maxClimb : sy * p.maxDive;

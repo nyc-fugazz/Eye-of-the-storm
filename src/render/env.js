@@ -30,6 +30,7 @@ export function createEnv(noise, city) {
     uWave: { value: new THREE.Vector4(1, 0, 0, 0) },       // amplitude, surge height, spare, spare
     uBore: { value: new THREE.Vector4(9e4, 0, 160, 0) },   // z, height, width, surge behind it
     uSnow: { value: 0 },
+    uLit: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 0)) }, uOut: { value: 0 }, uDusk: { value: 1 }, // districts brought back by hand (x, z, radius), and a grid-wide outage
     uNoise3: { value: vol }, uNoise2: { value: tex },
     uGlow: { value: map(city.glow, sg) }, uGlowRect: { value: rect(sg) },
     uShore: { value: map(city.shore, hg) }, uShoreRect: { value: rect(hg) },
@@ -41,7 +42,7 @@ uniform float uTime, uSigma, uClear, uDark, uSnow;
 uniform vec3 uCam, uPlane, uSun, uSunCol, uHazeCold, uHazeWarm, uZenith, uCloudLight, uFlashReach;
 uniform vec3 uFlashCol[3];
 uniform vec4 uFlash[3], uCore, uDmg, uGlowRect, uShoreRect, uWave, uBore, uFront;
-uniform vec2 uWind, uScroll, uTrail[10]; uniform int uTrailN;
+uniform vec3 uLit[8]; uniform float uOut, uDusk; uniform vec2 uWind, uScroll, uTrail[10]; uniform int uTrailN;
 uniform sampler2D uNoise2, uGlow, uShore;
 float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float hash21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -57,7 +58,7 @@ vec3 skyFar(vec3 d){
   if(uClear<.01) return storm;
   float s=max(dot(d,normalize(uSun)),0.), y=max(d.y,0.);
   vec3 c=mix(vec3(.62,.36,.19),vec3(.13,.2,.33),smoothstep(0.,.34,y)); c=mix(c,vec3(.035,.07,.16),smoothstep(.25,1.,y));
-  c+=uSunCol*(pow(s,24.)*.5+pow(s,900.)*14.);
+  c=mix(c*vec3(.10,.15,.26),c,uDusk); c+=uSunCol*(pow(s,24.)*.5+pow(s,900.)*14.*uDusk);
   return mix(storm,c,uClear);
 }
 // Two lightning slots and one short-range slot for transformers blowing at street level.
@@ -80,8 +81,9 @@ float dmgAt(vec2 xz){
 float scarAt(vec2 xz){ if(uTrailN<1) return 0.; return smoothstep(230.,95.,coreDist(xz)+(texture2D(uNoise2,xz/330.).a-.5)*190.); }
 // City power by district: 1 on, 0 out, stuttering as a district fails.
 float powerAt(vec2 xz){
+  if(uOut>0.){ for(int i=0;i<8;i++){ if(uLit[i].z<1.) break; if(distance(xz,uLit[i].xy)<uLit[i].z*(.8+.4*hash21(floor(xz/130.)))) return 1.; } }
   vec2 q=mat2(.874,.485,-.485,.874)*xz/vec2(390.,560.); float h=hash21(floor(q)+3.)*.94+.03;
-  float r=coreDist(xz), dark=uDark*(.12+1.0*smoothstep(uDmg.w*(uTrailN>0?2.4:1.),uDmg.z,r)), e=h-dark;
+  float r=coreDist(xz), dark=uDark*(.12+1.0*smoothstep(uDmg.w*(uTrailN>0?2.4:1.),uDmg.z,r)), e=h-max(dark,uOut*1.1);
   if(e>.05) return 1.; if(e<0.) return .0;
   return step(.45,hash21(vec2(floor(uTime*13.),h*91.)))*.8;
 }

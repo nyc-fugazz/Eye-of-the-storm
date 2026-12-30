@@ -56,7 +56,7 @@ test('letting go levels the plane out within 1.5 s', () => {
   assert.ok(Math.abs(f.bank) < .08 && Math.abs(f.pitch) < .05, `bank ${f.bank} pitch ${f.pitch}`);
 });
 
-for (const id of ['hurricane', 'tornado', 'blizzard', 'dust', 'derecho']) test(`${id} wind cannot blow the plane into a building`, async (c) => {
+for (const id of ['hurricane', 'supercell', 'tornado', 'blizzard', 'dust', 'derecho']) test(`${id} wind cannot blow the plane into a building`, async (c) => {
   const { STORMS } = await import('../src/storms/index.js'); const storm = STORMS.find((s) => s.id === id); if (!storm) return c.skip('not built yet');
   const o = {}, air = {}, push = storm.push ?? .3, wet = { sea: { shore: () => 255 } }; storm.reset?.();
   const wind = (f, t) => { storm.tick?.(1 / 30, t % 420, wet); storm.sample(f.x, f.y, f.z, t % 420, o); air.wx = o.wx * push; air.wz = o.wz * push; air.wy = Math.sin(t * 1.7) * 9 * o.turb - 3 + (o.up ?? 0); return air; };

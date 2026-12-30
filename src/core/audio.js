@@ -1,4 +1,4 @@
-import { Music } from './music.js';
+import { Music, note } from './music.js';
 // All sound is synthesised: turboprops, airflow, rain on the hull, wind howl, thunder that arrives late.
 export class Audio {
   constructor(phone) { this.phone = phone; try { this.muted = localStorage.getItem('eots:mute') === '1'; this.tuneOff = localStorage.getItem('eots:music') === '0'; } catch { this.muted = false; } }
@@ -52,6 +52,14 @@ export class Audio {
   arc(d) { const v = Math.max(.08, 1 - d / 3500); this.hit('lowpass', 420, 45, 1.6, v * .9, d / 700); this.hit('bandpass', 1900, 1200, .9, v * .12, d / 700); }
   crash(d) { const v = Math.max(0, 1 - d / 1800); if (v > .05 && (this.ctx?.currentTime ?? 0) > (this.crashT ?? 0)) { this.crashT = this.ctx.currentTime + .35; this.hit('lowpass', 900, 90, 2.4, v * .8, d / 700); this.hit('highpass', 1800, 900, 1.8, v * .12, d / 700 + .1); } }
   chime(k = 0) { const c = this.ctx; if (!c || c.state !== 'running') return; [0, 1].forEach((i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .09; o.type = 'sine'; o.frequency.value = (i ? 990 : 660) * (1 + k * .12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .01); g.gain.exponentialRampToValueAtTime(.0004, t + .5); o.connect(g).connect(this.out); o.start(t); o.stop(t + .55); }); }
+  tone1(type, f, t, dur, vol, f2) { const c = this.ctx; if (!c || c.state !== 'running') return; const o = c.createOscillator(), g = c.createGain(), at = c.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .006); g.gain.exponentialRampToValueAtTime(.0004, at + dur); o.connect(g).connect(this.mix); o.start(at); o.stop(at + dur + .02); }
+  key(d) { const m = this.music; return 440 * 2 ** ((note((m?.theme.root ?? 50) + 24, d) - 69) / 12); }
+  /** Balloons climb the scale of whatever is playing, so a full string is a run in key. */
+  pluck(n) { const d = [0, 2, 4, 6, 7, 9, 11, 13, 14, 16, 18][Math.min(10, n)]; this.tone1('triangle', this.key(d), 0, .34, .2); this.tone1('sine', this.key(d) * 2, 0, .2, .09); }
+  ring(clean) { for (const [i, d] of (clean ? [0, 4, 7, 11] : [0, 2]).entries()) this.tone1('triangle', this.key(d), i * .055, .5, .17); this.hit('highpass', 5000, 9000, .5, .16); }
+  surge() { this.tone1('sawtooth', this.key(-7), 0, .9, .13, this.key(7)); this.hit('bandpass', 400, 6000, .9, .4); for (const [i, d] of [0, 4, 7].entries()) this.tone1('square', this.key(d), .5 + i * .06, .5, .06); }
+  whoosh() { this.hit('bandpass', 1600, 260, .5, .55); }
+  shutter() { this.hit('highpass', 3500, 3000, .035, .4); this.hit('highpass', 2500, 2200, .05, .35, .07); }
   squelch() { this.hit('bandpass', 2100, 2300, .09, .16); this.hit('bandpass', 1500, 1500, .05, .12, .13); }
   release() { this.hit('bandpass', 900, 300, .22, .5); this.hit('highpass', 2500, 1200, .9, .2, .15); }
   thunder(dist, bolt) {

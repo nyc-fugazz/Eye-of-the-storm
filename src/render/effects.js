@@ -87,7 +87,7 @@ export function buildEffects(env, quality, worldTex, res) {
   let di = 0;
   const drop = (kind, x, y, z, vx, vz) => { const d = drops[di]; di = (di + 1) % drops.length; Object.assign(d, { lift: null, live: false, on: true, kind, x, y, z, vx, vy: -6, vz, t: 0, wet: false }); d.raft.visible = kind === 'raft'; d.pod.visible = kind !== 'raft'; d.ch.visible = true; d.g.visible = true; return d; };
   // ---------- flares, strobes and searchlights: drawn with the world, so the water reflects them ----------
-  const NL = 40, lg = quadGeo(NL, { aG: 4, aK: 4 }); let ln = 0;
+  const NL = 72, lg = quadGeo(NL, { aG: 4, aK: 4 }); let ln = 0;
   const lights = new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: env, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: `${ENV} attribute vec4 aG,aK; varying vec2 vQ; varying vec3 vK; void main(){ vQ=position.xy; float d=distance(aG.xyz,uCam); vK=aK.rgb*aK.w*exp(-d*uSigma*.12)*mix(.22,1.,smoothstep(60.,700.,d)); vec4 m=viewMatrix*vec4(aG.xyz,1.); m.xy+=position.xy*max(aG.w,.011*d)*step(.001,aK.w); m.xyz*=1.-min(12./d,.5); gl_Position=projectionMatrix*m; }`,
     fragmentShader: 'varying vec2 vQ; varying vec3 vK; void main(){ float r=dot(vQ,vQ); if(r>1.) discard; float f=1.-r; gl_FragColor=vec4(vK*(exp(-r*70.)*9.+exp(-r*14.)*.9+exp(-r*3.5)*.16*f)+vec3(1.)*max(vK.r,vK.b)*exp(-r*220.)*5.,0.); }' }));
@@ -99,7 +99,7 @@ export function buildEffects(env, quality, worldTex, res) {
 
   const off = uOff.value;
   return {
-    group, burst, puff, probe, chute, uArc, uArcC, orbit, lights, light, drop, drops,
+    group, uniforms: U, burst, puff, probe, chute, uArc, uArcC, orbit, lights, light, drop, drops,
     solid: (c, rough, e) => { const m = hideFar(lm(c, e)); m.roughness = rough; return m; },
     reset() { for (const d of drops) { d.on = false; d.g.visible = false; } ln = 0; },
     /** Moves drops and sends this frame's lights to the GPU. Call after the mission has run. */

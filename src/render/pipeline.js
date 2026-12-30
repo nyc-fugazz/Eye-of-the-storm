@@ -56,7 +56,7 @@ export class Pipeline {
       ${ENV} ${RAY} varying vec2 vUv; uniform sampler2D uWorld,uVol; uniform vec2 uLow;
       void main(){
         vec4 w=texture2D(uWorld,vUv); vec3 rd=rayDir(vUv);
-        vec3 bg=w.a>50000.?skyFar(rd):w.rgb;
+        vec3 bg=w.a>50000.?skyFar(rd):w.rgb; if(uClear>.01&&w.a<50000.) bg=mix(bg,skyFar(normalize(vec3(rd.x,.012,rd.z))),smoothstep(6500.,15500.,w.a)*smoothstep(0.,.3,uClear)); // clear air still swallows the far edge of the map
         // depth-aware upscale so haze does not bleed around towers
         vec2 g=vUv*uLow-.5, i=floor(g), f=g-i; vec4 s=vec4(0.); float k=0.;
         for(int y=0;y<2;y++) for(int x=0;x<2;x++){ vec2 o=vec2(x,y), uv=(i+o+.5)/uLow; float d=texture2D(uWorld,uv).a;

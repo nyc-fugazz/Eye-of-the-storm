@@ -2,7 +2,7 @@
 // Usage: node tools/touchtest.mjs <out dir>   (needs a build in dist/)
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs';
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright'); const out = process.argv[2] ?? '/tmp/touch'; mkdirSync(out, { recursive: true });
-const srv = spawn('npx', ['vite', 'preview', '--port', '4197', '--strictPort'], { stdio: 'ignore', detached: true }); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 300)); if (await fetch('http://localhost:4197/').then((r) => r.ok, () => false)) break; }
+const srv = spawn('node_modules/.bin/vite', ['preview', '--port', '4197', '--strictPort'], { stdio: 'ignore', detached: true }); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 300)); if (await fetch('http://localhost:4197/').then((r) => r.ok, () => false)) break; }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n); };
 await Promise.all(['landscape', 'portrait'].map(async (o) => { // independent, so both at once
   const { defaultBrowserType, ...d } = devices[o === 'landscape' ? 'iPhone 15 Pro landscape' : 'iPhone 15 Pro']; const size = o === 'landscape' ? { width: 852, height: 393 } : { width: 393, height: 852 };

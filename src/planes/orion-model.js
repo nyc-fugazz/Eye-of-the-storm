@@ -14,17 +14,30 @@ function weather(g, w, h, { px = 74, py = 46, soot = 0 } = {}) {
   for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '40,44,48' : '215,220,222'},${.05 + rnd() * .09})`; g.fillRect(rnd() * w, rnd() * h, 14 + rnd() * 70, 10 + rnd() * 34); }
   if (soot) { const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, 'rgba(10,10,10,0)'); q.addColorStop(1, `rgba(10,10,10,${soot})`); g.fillStyle = q; g.fillRect(0, 0, w, h); }
 }
-function hullPaint() {
+// Paint schemes. a: upper skin, b: belly and lettering, c: stripe and tips, d: thin line, w: wings and tail
+export const SCHEMES = {
+  research: { a: '#aeb5b8', b: '#1d2a35', c: '#c94e17', d: '#e6e9ea', w: '#a3aaad', m: '#7d8589' },
+  rescue: { a: '#d9dcdb', b: '#a81a12', c: '#a81a12', d: '#16325c', w: '#d3d6d5', m: '#9aa1a4' },
+  taxi: { a: '#d99a06', b: '#121212', c: '#121212', d: '#d99a06', w: '#d99a06', m: '#c48c08', check: true },
+  night: { a: '#14171d', b: '#07080b', c: '#5b2bd6', d: '#19c6d8', w: '#14171d', m: '#1b1f27' },
+  subway: { a: '#8d9598', b: '#4b5357', c: '#1c4fa8', d: '#f0b400', w: '#8d9598', m: '#868e91', tags: true },
+  gold: { a: '#c98f22', b: '#7a4c08', c: '#f5e2a8', d: '#fff6d8', w: '#c98f22', m: '#b98018', metal: .85 },
+  pigeon: { a: '#7d858c', b: '#3c4249', c: '#1f7a55', d: '#7b2f86', w: '#868e95', m: '#6d757c', bars: true },
+};
+function hullPaint(P = SCHEMES.research) {
   const [c, g] = canvas(2048, 1024), [e, x] = canvas(1024, 512); // x: nose to tail, y wraps the hull (0 and 1024 belly, 512 top)
-  g.fillStyle = '#aeb5b8'; g.fillRect(0, 0, 2048, 1024); g.fillStyle = '#1d2a35'; g.fillRect(0, 0, 2048, 236); g.fillRect(0, 788, 2048, 236);
-  g.fillStyle = '#c94e17'; g.fillRect(0, 236, 2048, 20); g.fillRect(0, 768, 2048, 20); g.fillStyle = '#e6e9ea'; g.fillRect(0, 256, 2048, 5); g.fillRect(0, 763, 2048, 5);
+  g.fillStyle = P.a; g.fillRect(0, 0, 2048, 1024); g.fillStyle = P.b; g.fillRect(0, 0, 2048, 236); g.fillRect(0, 788, 2048, 236);
+  g.fillStyle = P.c; g.fillRect(0, 236, 2048, 20); g.fillRect(0, 768, 2048, 20); g.fillStyle = P.d; g.fillRect(0, 256, 2048, 5); g.fillRect(0, 763, 2048, 5);
+  if (P.check) for (const y of [262, 722]) for (let i = 0; i < 100; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#0c0c0c' : '#e9e6da'; g.fillRect(i * 20.5, y + j * 20, 20.5, 20); }
+  if (P.tags) for (const s of [0, 1]) for (let i = 0; i < 26; i++) { g.fillStyle = ['#c5281c', '#f0b400', '#1d8a4a', '#d8447c', '#2a7fd0'][i % 5]; g.beginPath(); g.ellipse(1300 + rnd() * 560, (s ? 700 : 320) + (rnd() - .5) * 90, 20 + rnd() * 44, 10 + rnd() * 26, rnd() * 3, 0, 7); g.fill(); g.strokeStyle = '#0d0d0f'; g.lineWidth = 5; g.stroke(); }
+  if (P.bars) { const q = g.createLinearGradient(180, 0, 620, 0); q.addColorStop(0, 'rgba(24,120,78,0)'); q.addColorStop(.35, 'rgba(24,130,84,.95)'); q.addColorStop(.7, 'rgba(128,40,140,.9)'); q.addColorStop(1, 'rgba(128,40,140,0)'); g.fillStyle = q; g.fillRect(180, 256, 440, 512); }
   weather(g, 2048, 1024, { px: 70, py: 64 });
   g.fillStyle = 'rgba(25,30,34,.55)'; g.fillRect(0, 492, 2048, 3); g.fillRect(0, 529, 2048, 3);
   x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512);
   for (const y of [326, 698]) for (let k = 0; k < 8; k++) { const px = 430 + k * 118; g.fillStyle = '#6e7679'; g.beginPath(); g.ellipse(px, y, 15, 19, 0, 0, 7); g.fill(); g.fillStyle = '#0a0e12'; g.beginPath(); g.ellipse(px, y, 11, 15, 0, 0, 7); g.fill(); if (k !== 2 && k !== 6) { x.fillStyle = k % 3 ? '#8a6a3c' : '#6f8a96'; x.beginPath(); x.ellipse(px / 2, y / 2, 5, 7, 0, 0, 7); x.fill(); } }
   for (const [y, k] of [[300, 0], [690, 0]]) { g.strokeStyle = 'rgba(15,20,24,.7)'; g.lineWidth = 2.4; g.strokeRect(1190, y, 62, 100); g.strokeRect(330, y + 4, 56, 92); }
   for (const s of [1, -1]) { g.save(); g.translate(0, 512); g.scale(1, s); g.fillStyle = '#0b1014'; for (const [a, b, w, h] of [[112, 5, 30, 52], [116, 64, 34, 50], [128, 121, 44, 40], [178, 118, 36, 36]]) { g.beginPath(); g.roundRect(a, b, w, h, 6); g.fill(); } x.save(); x.translate(0, 256); x.scale(1, s); x.fillStyle = '#25343a'; for (const [a, b, w, h] of [[58, 5, 11, 20], [60, 35, 13, 20]]) x.fillRect(a, b, w, h); x.restore(); g.restore(); }
-  g.fillStyle = '#1d2a35'; g.font = '700 58px Arial, sans-serif'; g.textAlign = 'center'; g.save(); g.translate(880, 370); g.scale(1, -1); g.fillText('STORM RESEARCH', 0, 0); g.restore(); g.save(); g.translate(880, 654); g.rotate(Math.PI); g.scale(1, -1); g.fillText('STORM RESEARCH', 0, 0); g.restore();
+  g.fillStyle = P.b; g.font = '700 58px Arial, sans-serif'; g.textAlign = 'center'; g.save(); g.translate(880, 370); g.scale(1, -1); g.fillText('STORM RESEARCH', 0, 0); g.restore(); g.save(); g.translate(880, 654); g.rotate(Math.PI); g.scale(1, -1); g.fillText('STORM RESEARCH', 0, 0); g.restore();
   return [tex(c), tex(e)];
 }
 function wingPaint(base, soot) { const [c, g] = canvas(1024, 512); g.fillStyle = base; g.fillRect(0, 0, 1024, 512); weather(g, 1024, 512, { px: 60, py: 58, soot: 0 }); if (soot) for (const x of soot) { const q = g.createLinearGradient(0, 60, 0, 512); q.addColorStop(0, 'rgba(8,8,8,0)'); q.addColorStop(.5, 'rgba(8,8,8,.62)'); q.addColorStop(1, 'rgba(8,8,8,.4)'); g.fillStyle = q; g.fillRect(x * 1024 - 21, 0, 42, 512); }
@@ -96,8 +109,10 @@ export function buildOrion() {
   const elmo = [glow([.35, .45, 1], 15.3, .5, 2.6, 3.4), glow([.35, .45, 1], -15.3, .5, 2.6, 3.4), glow([.35, .45, 1], 0, -.3, L * .44 + 2.8, 2.6)];
   const strobes = [glow([1, 1, 1], 15.2, .52, .3, 4.6), glow([1, 1, 1], -15.2, .52, .3, 4.6)], beacon = [glow([1, .07, .03], 0, 6.75, -15.4, 3.2), glow([1, .07, .03], 0, -2.0, 0, 3)];
   root.traverse((o) => { o.frustumCulled = false; });
+  const coats = {}; // each paint job is baked the first time it is worn
   return {
     root,
+    paint(id) { const P = SCHEMES[id] ?? SCHEMES.research, c = coats[id] ??= { h: id === 'research' ? skin.map : hullPaint(P)[0], w: id === 'research' ? white.map : wingPaint(P.w), m: id === 'research' ? metal.map : wingPaint(P.m, [.17, .5]) }; skin.map = c.h; white.map = c.w; metal.map = c.m; orange.color.set(id === 'research' ? 0xb8420f : P.c); skin.metalness = P.metal ?? .22; white.metalness = P.metal ?? .28; metal.metalness = P.metal ?? .5; },
     update(t, dt, flight, shake, engines = [1, 1, 1, 1], charge = 0, light = null, rain = 1) {
       wet.value = (t * (1 + flight.boost * .6)) % 1000;
       props.forEach(({ disc, blades }, i) => { const on = engines[[1, 0, 2, 3][i]]; disc.material.uniforms.uA.value += dt * 47; disc.visible = !!on; blades.visible = !on; blades.rotation.z += dt * .7; if (light) disc.material.uniforms.uL.value.set(light.x, light.y, light.z); });
