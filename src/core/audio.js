@@ -16,7 +16,7 @@ export class Audio {
   update(s) { // speed01, boost, turn, rain, wind (m/s), eye, hull, engines, live
     if (!this.ctx) return; const t = this.ctx.currentTime, p = (a, v, k = .18) => a.setTargetAtTime(v, t, k), W = Math.min(1, s.wind / 78);
     const sick = (4 - s.engines) * .06; for (const [o, f] of this.eng) p(o.frequency, f * (1 + s.boost * .2 - sick)); p(this.engF.frequency, 320 + s.boost * 420); p(this.engGain.gain, (.14 + s.boost * .07) * s.live);
-    p(this.wind.F.frequency, 380 + s.speed01 * 620 + W * 350); p(this.wind.G.gain, .1 + s.speed01 * .2 + W * .26 + Math.abs(s.turn) * .09); p(this.rain.G.gain, .008 + s.rain * .05); p(this.rumble.G.gain, .3 + W * .7);
+    p(this.wind.F.frequency, 380 + s.speed01 * 620 + W * 350); p(this.wind.G.gain, .1 + s.speed01 * .2 + W * .26 + Math.abs(s.turn) * .09); p(this.rain.G.gain, .008 + s.rain * .05 + (s.surf ?? 0) * .06); p(this.rumble.G.gain, .3 + W * .7 + (s.surf ?? 0) * 1.1);
     this.howl.forEach((h, i) => { p(h.G.gain, W * W * 1.5 * (.6 + .4 * Math.sin(t * (.7 + i * .5)))); p(h.F.frequency, (i ? 470 : 310) * (1 + .22 * Math.sin(t * (.43 + i * .3)) + W * .3)); });
     p(this.tone.frequency, s.eye > .5 ? 2600 : 16000, .8); p(this.master.gain, s.eye > .5 ? .42 : .8, .8);
     p(this.alarmG.gain, s.hull < 25 && s.live && t % 1.1 < .16 ? .035 : 0, .01);
@@ -28,6 +28,8 @@ export class Audio {
   thump(k) { this.hit('lowpass', 700, 50, .5, .9 * Math.min(1.5, k)); this.hit('bandpass', 2400, 900, .12, .25 * k); }
   glass(d) { const v = Math.max(0, 1 - d / 1500) * .22; if (v > .02) { this.hit('highpass', 4200, 6500, .5, v, d / 900); this.hit('lowpass', 300, 60, .7, v * 2, d / 900); } }
   arc(d) { const v = Math.max(.08, 1 - d / 3500); this.hit('lowpass', 420, 45, 1.6, v * .9, d / 700); this.hit('bandpass', 1900, 1200, .9, v * .12, d / 700); }
+  crash(d) { const v = Math.max(0, 1 - d / 1800); if (v > .05 && (this.ctx?.currentTime ?? 0) > (this.crashT ?? 0)) { this.crashT = this.ctx.currentTime + .35; this.hit('lowpass', 900, 90, 2.4, v * .8, d / 700); this.hit('highpass', 1800, 900, 1.8, v * .12, d / 700 + .1); } }
+  chime(k = 0) { const c = this.ctx; if (!c || c.state !== 'running') return; [0, 1].forEach((i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .09; o.type = 'sine'; o.frequency.value = (i ? 990 : 660) * (1 + k * .12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .01); g.gain.exponentialRampToValueAtTime(.0004, t + .5); o.connect(g).connect(this.out); o.start(t); o.stop(t + .55); }); }
   squelch() { this.hit('bandpass', 2100, 2300, .09, .16); this.hit('bandpass', 1500, 1500, .05, .12, .13); }
   release() { this.hit('bandpass', 900, 300, .22, .5); this.hit('highpass', 2500, 1200, .9, .2, .15); }
   thunder(dist, bolt) {

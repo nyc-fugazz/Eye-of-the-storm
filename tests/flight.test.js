@@ -40,6 +40,7 @@ test('deliberately aiming at the tallest towers never touches a building', () =>
       return { x: Math.max(-1, Math.min(1, d * 3)), y: -1, boost };
     }, 400);
     assert.ok(r.gap > 0, `target ${tx},${tz} boost ${boost}: gap ${r.gap.toFixed(1)} at ${r.where}`);
+    assert.ok(r.jump < 135, `target ${tx},${tz} boost ${boost}: guard moved the plane ${r.jump.toFixed(0)} m/s`);
   }
 });
 

@@ -94,7 +94,7 @@ export function buildOrion() {
   const beams = []; for (const s of [1, -1]) { const g = new THREE.ConeGeometry(4.6, 62, 24, 1, true).translate(0, -31, 0).rotateX(-Math.PI / 2 + .05); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 } }, vertexShader: 'varying float vZ; varying float vF; void main(){ vZ=length(position)/62.; vec3 n=normalize(normalMatrix*normal), e=normalize((modelViewMatrix*vec4(position,1.)).xyz); vF=pow(abs(dot(n,e)),1.6); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float vZ; varying float vF; uniform float k; void main(){ gl_FragColor=vec4(vec3(1.,.95,.84)*vF*k*.085*(1.-vZ)*(1.-vZ)/(.08+vZ),1.); }' })); m.position.set(s * 5.4, -.7, 3.4); body.add(m); beams.push(m.material.uniforms.k); }
   glow([1, .06, .03], 15.2, .5, 1.3, 2.2); glow([.05, 1, .25], -15.2, .5, 1.3, 2.2); glow([1, .95, .85], 0, 1.05, -L * .56, 1.2);
   const elmo = [glow([.35, .45, 1], 15.3, .5, 2.6, 3.4), glow([.35, .45, 1], -15.3, .5, 2.6, 3.4), glow([.35, .45, 1], 0, -.3, L * .44 + 2.8, 2.6)];
-  const strobes = [glow([1, 1, 1], 15.2, .52, .3, 7), glow([1, 1, 1], -15.2, .52, .3, 7)], beacon = [glow([1, .07, .03], 0, 6.75, -15.4, 3.2), glow([1, .07, .03], 0, -2.0, 0, 3)];
+  const strobes = [glow([1, 1, 1], 15.2, .52, .3, 4.6), glow([1, 1, 1], -15.2, .52, .3, 4.6)], beacon = [glow([1, .07, .03], 0, 6.75, -15.4, 3.2), glow([1, .07, .03], 0, -2.0, 0, 3)];
   root.traverse((o) => { o.frustumCulled = false; });
   return {
     root,

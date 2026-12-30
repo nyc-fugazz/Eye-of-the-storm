@@ -65,9 +65,33 @@ export function buildEffects(env, quality, worldTex, res) {
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; probe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, .7, 0), new THREE.Vector3(Math.cos(a) * 1.62, 3.95, Math.sin(a) * 1.62)]), new THREE.LineBasicMaterial({ color: 0x999999 }))); }
   const lamp = new THREE.PointLight(0xff4422, 0, 30); probe.add(lamp); probe.visible = false; probe.traverse((o) => { o.frustumCulled = false; }); group.add(probe);
 
+  // ---------- things dropped by parachute: rafts and sensor pods, which then ride the sea ----------
+  const hideFar = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uWorld = U.uWorld; s.uniforms.uRes2 = res; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDist;').replace('#include <project_vertex>', '#include <project_vertex>\nvDist=length(mvPosition.xyz);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDist; uniform sampler2D uWorld; uniform vec2 uRes2;').replace('void main() {', 'void main() { if(texture2D(uWorld,gl_FragCoord.xy/uRes2).a<vDist-4.) discard;'); }; return m; };
+  const drops = Array.from({ length: 7 }, () => {
+    const g = new THREE.Group(), raft = new THREE.Group(), pod = new THREE.Group(), M = (c, e) => hideFar(lm(c, e));
+    raft.add(new THREE.Mesh(new THREE.TorusGeometry(2.6, .62, 8, 18).rotateX(Math.PI / 2), M(0xff5a10, .35)), new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.3, 8, 1, true).translate(0, 1.4, 0), M(0xff7a1c, .4)));
+    pod.add(new THREE.Mesh(new THREE.CylinderGeometry(.8, 1.3, 2.6, 10), M(0xd8dad6, 0)), new THREE.Mesh(new THREE.CylinderGeometry(1.33, 1.33, .5, 10), M(0xff5a1c, .6)));
+    const ch = new THREE.Mesh(new THREE.SphereGeometry(4.2, 14, 6, 0, Math.PI * 2, 0, Math.PI * .42).scale(1, .8, 1).translate(0, 7.4, 0), M(0xff6a2b, .25)); g.add(raft, pod, ch); g.visible = false; g.traverse((o) => { o.frustumCulled = false; }); group.add(g); return { g, raft, pod, ch, on: false };
+  });
+  let di = 0;
+  const drop = (kind, x, y, z, vx, vz) => { const d = drops[di]; di = (di + 1) % drops.length; Object.assign(d, { on: true, kind, x, y, z, vx, vy: -6, vz, t: 0, wet: false }); d.raft.visible = kind === 'raft'; d.pod.visible = kind !== 'raft'; d.ch.visible = true; d.g.visible = true; return d; };
+  // ---------- flares, strobes and searchlights: drawn with the world, so the water reflects them ----------
+  const NL = 40, lg = quadGeo(NL, { aG: 4, aK: 4 }); let ln = 0;
+  const lights = new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: env, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: `${ENV} attribute vec4 aG,aK; varying vec2 vQ; varying vec3 vK; void main(){ vQ=position.xy; float d=distance(aG.xyz,uCam); vK=aK.rgb*aK.w*exp(-d*uSigma*.12)*mix(.22,1.,smoothstep(60.,700.,d)); vec4 m=viewMatrix*vec4(aG.xyz,1.); m.xy+=position.xy*max(aG.w,.011*d)*step(.001,aK.w); m.xyz*=1.-min(12./d,.5); gl_Position=projectionMatrix*m; }`,
+    fragmentShader: 'varying vec2 vQ; varying vec3 vK; void main(){ float r=dot(vQ,vQ); if(r>1.) discard; float f=1.-r; gl_FragColor=vec4(vK*(exp(-r*70.)*9.+exp(-r*14.)*.9+exp(-r*3.5)*.16*f)+vec3(1.)*max(vK.r,vK.b)*exp(-r*220.)*5.,0.); }' }));
+  lights.frustumCulled = false; lights.renderOrder = 6;
+  const light = (x, y, z, size, c, i) => { if (ln >= NL) return; lg.attributes.aG.array.set([x, y, z, size], ln * 4); lg.attributes.aK.array.set([c[0], c[1], c[2], i], ln * 4); ln++; };
+
   const off = uOff.value;
   return {
-    group, burst, puff, probe, chute, uArc, uArcC,
+    group, burst, puff, probe, chute, uArc, uArcC, lights, light, drop, drops,
+    reset() { for (const d of drops) { d.on = false; d.g.visible = false; } ln = 0; },
+    /** Moves drops and sends this frame's lights to the GPU. Call after the mission has run. */
+    settle(dt, t, sea) {
+      for (const d of drops) { if (!d.on) continue; d.t += dt; const lv = Math.max(sea.height(d.x, d.z), 1); if (!d.wet) { const k = Math.min(1, Math.max(0, (d.t - .5) * 2)); d.ch.scale.set(.1 + k * .9, .3 + k * .7, .1 + k * .9); d.vy += ((k > 0 ? -17 : -60) - d.vy) * (1 - Math.exp(-dt * 2)); const e = Math.exp(-dt * (.5 + k)); d.vx *= e; d.vz *= e; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < lv) { d.wet = true; d.ch.visible = false; puff({ x: d.x, y: lv, z: d.z }, { x: 0, y: 14, z: 0 }, 9, 1.6, [.7, .74, .76]); } } else d.y = lv + .3; d.g.position.set(d.x, d.y, d.z); d.g.rotation.set(Math.sin(t * 1.3 + d.x) * .22, d.t * .3, Math.sin(t * 1.7 + d.z) * .22); const on = (t * 1.6 + d.x) % 1 < .16; light(d.x, d.y + 3.5, d.z, on ? 46 : 12, d.kind === 'raft' ? [1, .9, .7] : d.live ? [.2, 1, .5] : [1, .45, .1], on ? 3 : .25); }
+      for (let i = ln; i < NL; i++) lg.attributes.aK.array[i * 4 + 3] = 0; lg.attributes.aG.needsUpdate = lg.attributes.aK.needsUpdate = true; ln = 0;
+    },
     update(dt, camDelta, wind, debris) {
       off.x += wind.x * dt * .9 - camDelta.x; off.y += -camDelta.y + dt * 1.5; off.z += wind.y * dt * .9 - camDelta.z; uAmt.value = debris; arcMesh.visible = uArc.value.w > .003;
     },

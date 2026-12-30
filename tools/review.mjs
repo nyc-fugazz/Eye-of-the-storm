@@ -9,6 +9,7 @@ const SCENES = {
   hurricane: {
     harbor: { x: -500, y: 150, z: 8900, h: .08, t: 8, js: 'g.env.uBore.value.x=7750' }, battery: { x: -250, y: 170, z: 7100, h: .12, t: 30, js: 'g.env.uBore.value.x=6500; g.boltAt=1' },
     midriver: { x: -150, y: 120, z: 3900, h: .2, t: 60, js: 'g.boltAt=2' }, wall: { x: 0, y: 260, z: 2700, h: .05, t: 75 }, eye: { x: 150, y: 420, z: 900, h: -.6, t: 95 }, probe: { x: 250, y: 620, z: 150, h: 0, t: 100, n: 44 }, streets: { x: 700, y: 330, z: 4300, h: .35, t: 110, js: 'g.boltAt=1' }, hurt: { x: 0, y: 300, z: -3500, h: .3, t: 140, js: 'g.mission.phase="out"; g.mission.hull=20', n: 34 },
+    surge: { m: 'surge', x: -420, y: 88, z: 8960, h: .03, t: 10, n: 60 }, surge2: { m: 'surge', x: -780, y: 92, z: 6500, h: -.1, t: 34, js: 'g.env.uBore.value.x=6330', n: 60 }, surge3: { m: 'surge', x: -500, y: 100, z: 2300, h: .17, t: 80, js: 'g.env.uBore.value.x=2130', n: 60 }, mayday: { m: 'mayday', x: 60, y: 120, z: 8350, h: -.2, t: 12, n: 150 }, raft: { m: 'mayday', x: -470, y: 62, z: 7190, h: .12, t: 40, n: 82 },
   },
 };
 export { SCENES };
@@ -26,8 +27,8 @@ async function worker() {
     try {
       await p.goto(`http://localhost:4199/?manual&q=${j.q}&storm=${j.storm}`); await p.waitForFunction('window.gameReady', null, { timeout: 90000 });
       const r = await p.evaluate(({ storm, s }) => {
-        const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm); g.bolts.next = 1e9; g.boltAt = 0; Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
-        new Function('g', s.js ?? '')(g); g.cut(); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
+        const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm, s.m); g.bolts.next = 1e9; g.boltAt = 0; if (s.x !== undefined) Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
+        new Function('g', s.js ?? '')(g); g.cut(); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } g.dry = i < n - 20; const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
         g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null); const px = new Uint8Array(4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); T.push(0); const a = performance.now(); g.frame(1e-4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null);
         return { softwareMsPerFrame: Math.round(performance.now() - a), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, hull: +g.mission.hull.toFixed(0), y: Math.round(g.flight.y), phase: g.mission.phase };
       }, j);

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Tests, builds, and publishes dist/ to the gh-pages branch that GitHub Pages serves.
+node tools/touchtest.mjs "$(mktemp -d)"   # menus, steering and boost with emulated iPhone touches; stops the deploy if any fail
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm test && npm run build

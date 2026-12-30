@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { ENV, WAVES } from './env.js';
 
 const TILE = 900;
+// Vessels torn loose: x, z, heading, kind (0 ferry, 1 barge, 2 tug, 3 container ship)
+export const VESSELS = [[-420, 6950, 0.3, 0], [350, 7300, 1.9, 1], [-1500, 7500, 2.6, 3], [-1380, 5400, 0.1, 1], [-640, 3800, 0.5, 2], [-350, 2600, -0.3, 1], [-560, 1650, 0.2, 0], [330, -900, 0.4, 2], [1150, -2300, 0.5, 1], [2080, -3800, 0.35, 2], [-1900, 8600, 0.8, 2], [-1350, 8250, 2.2, 0], [-100, 8900, 2.9, 3], [-1750, 6250, 1.1, 2]];
+const fr = (v) => v - Math.floor(v), h21 = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+/** Where the shader has drifted vessel `i` to at time t. */
+export function vesselAt(i, t, amp, o) { const [x, z] = VESSELS[i], h = h21(x * 4 * .13 + 1.7, z * 4 * .13 + 1.7), k = 35 * Math.min(amp * .3, 1); o.x = x + Math.sin(t * .03 + h * 5) * k; o.z = z + Math.cos(t * .021 + h * 3) * k; return o; }
 // ---------- tiny geometry helpers: every part carries a tint (rgb) and an id in `aTint.w` ----------
 function merge(parts) {
   const pos = [], nor = [], tint = [];
@@ -103,7 +108,7 @@ export function buildProps(city, env, quality) {
   }
 
   // Vessels torn loose, riding the real swell: x, z, heading, kind (0 ferry, 1 barge, 2 tug, 3 container ship)
-  const S = [[-900, 6900, .3, 0], [350, 7300, 1.9, 1], [-1500, 7500, 2.6, 3], [-520, 5200, .1, 1], [-250, 3600, .5, 2], [80, 2300, -.3, 1], [-420, 1400, .2, 0], [260, -900, .4, 2], [700, -2600, .5, 1], [1250, -4300, .35, 2], [-1900, 8600, .8, 2], [900, 7900, 2.2, 0], [-100, 8900, 2.9, 3], [1400, 6700, 1.1, 2]];
+  const S = VESSELS;
   const kinds = [
     merge([{ g: box(20, 5, 82, 0, 1.2, 0), c: [.62, .2, .025] }, { g: box(18, 4, 70, 0, 5.6, 0), c: [.62, .2, .025] }, { g: box(18.3, 1.2, 66, 0, 5.8, 0), c: [1, .8, .5], id: 2 }, { g: box(14, 3.4, 52, 0, 9.2, 0), c: [.55, .55, .5] }, { g: box(5, 3, 7, 0, 12, 27), c: [.5, .5, .48] }, { g: box(5, 3, 7, 0, 12, -27), c: [.5, .5, .48] }]),
     merge([{ g: box(16, 4.5, 60, 0, .8, 0), c: [.12, .05, .035] }, { g: box(12, 2.6, 13, 0, 4, 16), c: [.08, .13, .18] }, { g: box(12, 2.6, 13, 0, 4, -3), c: [.2, .09, .04] }, { g: box(12, 5.2, 12, 1, 5, -20), c: [.18, .17, .14] }]),

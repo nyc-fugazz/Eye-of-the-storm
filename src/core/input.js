@@ -7,6 +7,7 @@ export class Input {
     const el = stage.el;
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') { this.usingKeys = false; if (e.button === 0) this.mouseBoost = true; return; }
+      if (e.target.closest?.('button')) return; // menu taps never grab the stick
       e.preventDefault();
       if (e.target.closest?.('#boost')) { this.boostIds.add(e.pointerId); return; }
       if (this.id !== null) return;
@@ -26,13 +27,15 @@ export class Input {
       this.boostIds.delete(e.pointerId);
       if (e.pointerId === this.id) { this.id = null; ui.stick(0, 0, 0, 0, false); }
     };
-    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); // capture, so nothing can swallow a release
     window.addEventListener('blur', () => { this.keys.clear(); this.id = null; this.boostIds.clear(); this.mouseBoost = false; ui.stick(0, 0, 0, 0, false); });
     document.addEventListener('mouseleave', () => { this.mouse = null; });
     window.addEventListener('keydown', (e) => { if (/^(Arrow|Space|Key[WASD])/.test(e.code)) { e.preventDefault(); this.keys.add(e.code); if (e.code !== 'Space') this.usingKeys = true; } });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     for (const t of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu']) document.addEventListener(t, (e) => { if (!e.target.closest?.('a')) e.preventDefault(); }, { passive: false });
   }
+  /** Forget every touch. Called at the start of each flight. */
+  clear() { this.id = null; this.boostIds.clear(); this.mouseBoost = false; this.ui.stick(0, 0, 0, 0, false); }
   update(dt) {
     const k = (...c) => (c.some((v) => this.keys.has(v)) ? 1 : 0), dead = (v, d) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
     let x = 0, y = 0;

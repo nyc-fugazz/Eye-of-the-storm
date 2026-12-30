@@ -2,15 +2,25 @@ import * as THREE from 'three';
 
 const R = Math.random, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
-/** Runs one flight: reach the core, drop the probe, get out. Also decides what breaks, and when. */
+/** Runs one flight. The mission module sets the job; this decides what breaks, and when, and keeps score. */
 export class Mission {
-  constructor(ctx) { Object.assign(this, ctx); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm); }
-  reset(storm) {
-    Object.assign(this, { storm, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, say: this.say });
-    this.fx.probe.visible = false; storm.reset?.();
+  constructor(ctx) { Object.assign(this, ctx); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm, this.job); }
+  reset(storm, job) {
+    Object.assign(this, { storm, job, closeT: -1, won: false, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, surf: 0, bonus: 0, skim: 0, skims: 0, wallT: 0, wallB: 0, ownBore: false, talkT: 0, core: storm.core });
+    this.fx.probe.visible = false; this.fx.reset(); storm.reset?.();
     const e = this.env; e.uBore.value.set(storm.bore ? storm.bore.z : 9e4, storm.bore ? storm.bore.height : 0, 85, storm.bore ? 1.1 : 0);
+    return job.start(this) ?? null;
   }
-  radio(key, hold = 5.5) { const s = this.storm.radio[key]; if (!s || this.said.has(key)) return; this.said.add(key); this.ui.radio(s, hold); this.audio.squelch(); }
+  /** A one-off line. Unlike storm lines it waits its turn, so two never overlap. */
+  say(key, text, hold = 5) { if (this.said.has(key) || this.t < this.talkT || this.phase === 'done' || this.phase === 'lost') return; this.said.add(key); this.talkT = this.t + hold * .8; this.ui.radio(text, hold); this.audio.squelch(); }
+  /** Flying worth noticing. */
+  style(text, pts) { if (this.phase === 'done' || this.phase === 'lost') return; this.bonus += pts; this.ui.style(text); this.audio.chime(Math.min(6, this.bonus / 12)); }
+  finish(won) { if (this.phase === 'done' || this.phase === 'lost') return; this.phase = won ? 'done' : 'over'; this.won = won; this.result(won); if (!won) this.phase = 'done'; }
+  result(won) {
+    const job = Math.min(1, this.job.score(this)), pts = Math.round(job * 70 + (won ? this.hull * .2 : 0) + Math.min(10, this.bonus / 8)), grade = !won ? 'D' : pts >= 90 ? 'S' : pts >= 78 ? 'A' : pts >= 62 ? 'B' : 'C';
+    this.ui.debrief(this, won, pts, grade);
+  }
+  radio(key, hold = 5.5) { const s = this.storm.radio[key]; if (!s || this.said.has(key)) return; this.said.add(key); this.talkT = this.t + hold * .8; this.ui.radio(s, hold); this.audio.squelch(); }
   hurt(n, thump = true) { if (this.phase === 'done' || this.phase === 'lost') return; this.hull = Math.max(0, this.hull - n); this.jolt = Math.max(this.jolt, Math.min(1.4, .35 + n * .1)); this.hurtFlash = Math.min(1, this.hurtFlash + n * .05); if (thump) this.audio.thump(n / 8); }
   update(dt, playing) {
     const { storm, flight: f, env, fx, W } = this; this.t += playing ? dt : dt * .15; const t = this.t;
@@ -25,7 +35,7 @@ export class Mission {
     D.x = lerp(.5, .95, k) * (storm.damage ?? 1); D.y = (.12 + .42 * this.near) * (storm.damage ?? 1);
     env.uDark.value = lerp(.25, 1, clamp(k * 1.25, 0, 1)) * (storm.blackout ?? 1);
     env.uWave.value.y = lerp(.25, storm.surge ?? 0, k); env.uWave.value.x = storm.waves ?? 1.5;
-    if (storm.bore) { const b = env.uBore.value; b.x -= storm.bore.speed * dt * (playing ? 1 : 0); b.y = storm.bore.height * THREE.MathUtils.smoothstep(b.x, storm.bore.until, storm.bore.until + 2500); if (Math.abs(b.x - f.z) < 1500) this.radio('bore'); }
+    if (storm.bore && !this.ownBore) { const b = env.uBore.value; b.x -= storm.bore.speed * dt * (playing ? 1 : 0); b.y = storm.bore.height * THREE.MathUtils.smoothstep(b.x, storm.bore.until, storm.bore.until + 2500); if (t > 6 && Math.abs(b.x - f.z) < 1100) this.radio('bore'); }
 
     this.peakWind = Math.max(this.peakWind, W.wind); this.minP = Math.min(this.minP, W.pressure);
     if (!playing) return;
@@ -33,19 +43,16 @@ export class Mission {
     this.jolt *= Math.exp(-dt * 2.6); this.hurtFlash *= Math.exp(-dt * 1.8); this.zap *= Math.exp(-dt * 7);
     f.hurt = 1 - this.hull / 100; const [a, b, c, d] = this.engines; f.pull = ((a + b) - (c + d)) * .07 * (this.phase === 'lost' ? 0 : 1);
   }
-  script() {
-    const { W, storm, t } = this;
-    if (t > 1.2) this.radio('start'); if (W.band > .5) this.radio('band'); if (t > 34) this.radio('dark');
-    if (this.phase === 'in') {
-      if (W.core < (storm.wallAt ?? 5200)) this.radio('wall'); if (W.wall > .7) this.radio('inwall'); if (W.eye > .6) this.radio('eye');
-      if (W.core < storm.coreRadius) { this.phase = 'drop'; this.dropT = 0; this.fx.probe.visible = true; this.probeV = -4; this.probeP = new THREE.Vector3(this.flight.x, this.flight.y - 5, this.flight.z); this.radio('probe'); this.audio.release(); this.onCut?.(); }
-    } else if (this.phase === 'drop') {
-      if (this.dropT > (storm.dropShot ?? 5)) { this.phase = 'out'; this.radio('out'); this.onCut?.(); }
-    } else if (this.phase === 'out') {
-      if (W.wall > .5) this.radio('outwall');
-      if (W.core > storm.escapeRadius) { this.phase = 'done'; this.radio('done'); this.ui.debrief(this, true); }
-    }
+  script(dt) {
+    const { W, t, flight: f } = this;
+    if (this.phase === 'done' || this.phase === 'lost') return;
+    if (this.job.id === 'core') { if (t > 1.2) this.radio('start'); if (W.band > .5) this.radio('band'); if (t > 34) this.radio('dark'); }
+    this.job.step(this, dt);
+    // Style: skimming wave tops, and going through the wall flat out
+    const low = f.y - this.sea.height(f.x, f.z) < 34 && this.sea.shore(f.x, f.z) > 10; this.skim = low ? this.skim + dt : 0; if (this.skim > 2.5) { this.skim = -4; if (this.skims++ < 5) this.style('Skimming the waves', 6); }
+    if (W.wall > .5) { this.wallT += dt; this.wallB += dt * f.boost; } else { if (this.wallT > 5 && this.wallB / this.wallT > .7) this.style('Flat out through the wall', 14); this.wallT = this.wallB = 0; }
   }
+  near2(d) { if (d < 900 && this.t > (this.closeT ?? -1)) { this.closeT = this.t + 12; this.style('Close strike', 5); } }
   /** What the storm does to the airframe. */
   wear(dt) {
     const { W, flight: f, storm } = this;
@@ -59,7 +66,7 @@ export class Mission {
     if (W.wall > .6 && R() < dt * .045) { this.zap = 1; this.hurt(6); this.audio.thunder(60, true); this.radio('struck'); }
     // Engines go one at a time, worst side first.
     const out = this.hull < 18 ? 2 : this.hull < 46 ? 1 : 0; for (let i = 0; i < out; i++) { const e = [0, 2][i]; if (this.engines[e]) { this.engines[e] = 0; this.audio.thump(1.6); this.ui.radio(i ? 'Second engine gone. Nurse her out of there.' : 'Engine one is out. She will pull left. Fly through it.', 5); } }
-    if (this.hull <= 0) { this.phase = 'lost'; this.lostT = 0; this.ui.debrief(this, false); }
+    if (this.hull <= 0) { this.phase = 'lost'; this.lostT = 0; this.won = false; this.result(false); }
     if ((this.smokeT -= dt) < 0 && this.hull < 72) {
       this.smokeT = .045 + this.hull * .0009; const h = f.heading, side = -7.7 * Math.cos(f.bank), c = Math.cos(h), s = Math.sin(h), dead = !this.engines[0];
       this.fx.puff({ x: f.x + side * c - 4 * s, y: f.y + .4 - side * Math.sin(-f.bank) * -1, z: f.z + side * s + 4 * c }, { x: s * 20, y: 1, z: -c * 20 }, dead ? 5 : 2.6, dead ? 2.2 : 1.1, dead ? [.05, .05, .055] : [.3, .31, .32]);
