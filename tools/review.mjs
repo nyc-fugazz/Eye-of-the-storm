@@ -12,6 +12,7 @@ const SCENES = {
     surge: { m: 'surge', x: -420, y: 88, z: 8960, h: .03, t: 10, n: 60 }, surge2: { m: 'surge', x: -780, y: 92, z: 6500, h: -.1, t: 34, js: 'g.env.uBore.value.x=6330', n: 60 }, surge3: { m: 'surge', x: -500, y: 100, z: 2300, h: .17, t: 80, js: 'g.env.uBore.value.x=2130', n: 60 }, mayday: { m: 'mayday', x: 60, y: 120, z: 8350, h: -.2, t: 12, n: 150 }, raft: { m: 'mayday', x: -470, y: 62, z: 7190, h: .12, t: 40, n: 82 },
   },
   tornado: {
+    wreck: { m: 'core', x: 0, y: 330, z: 0, rel: [1500, 3.5], h: 0, t: 185, n: 24 }, low: { m: 'intercept', x: 60, y: 120, z: 2900, h: .42, t: 40, n: 24 },
     film: { m: 'core', x: 0, y: 260, z: 0, rel: [900, 2.4], h: 0, t: 90, n: 24, after: "g.mission.phase='done'; g.cine.open(false)" }, wing: { m: 'core', x: 0, y: 260, z: 0, rel: [900, 1.4], h: 0, t: 90, n: 24, after: "g.mission.phase='done'; g.cine.shot=2; g.cine.t=99" },
 first: { m: 'intercept', rel: [3000, 2.7], y: 230, t: 20 }, river: { m: 'intercept', rel: [1300, 2.5], y: 130, t: 70, n: 60 }, close: { m: 'intercept', rel: [900, 1.9], y: 150, t: 118, n: 50 }, midtown: { m: 'core', rel: [1500, 3.7], y: 420, t: 118, n: 40 }, scar: { m: 'core', rel: [1250, 4.0], y: 440, t: 175, n: 40 }, landfall: { m: 'core', rel: [900, 3.3], y: 400, t: 158, n: 40 }, foot: { m: 'intercept', rel: [650, 2.2], y: 80, t: 120, n: 34 }, ahead: { m: 'intercept', rel: [1600, .1], y: 110, t: 150, n: 40 },
   },

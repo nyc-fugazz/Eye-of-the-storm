@@ -53,6 +53,7 @@ All five storms and seven mission types, playable on phone and laptop. PROGRESS.
 | Missions open with a sweep round the nose; menu and debrief use rotating film shots. Steering works from the first frame | The plane and the storm deserve to be seen from somewhere other than behind |
 | City lights dim in the daylight storms; walls get real masonry and glass types | Even glitter on every tower was the most fake thing on screen |
 | If a phone still struggles at the lowest resolution, city distance and cloud detail step down, then come back | Real frame rate is unknown, so the game has to find its own level |
+| Every real street is drawn, with traffic as moving lights that thins out and stalls as damage rises | Makes the city look inhabited, and gives another distance gauge to the core |
 | Every deploy must pass the flight tests and an emulated-touch run | Milestone 1 shipped with dead phone steering: a menu tap never released the joystick. Fixed the same night |
 
 ## Proposed, not decided
@@ -65,5 +66,5 @@ All five storms and seven mission types, playable on phone and laptop. PROGRESS.
 
 ## Known gaps
 - Frame rate on a real phone or laptop has never been measured.
-- Streets are plain dark ground with lamps: no lanes or crossings, and few cars seen from low down.
+- Streets have lanes and traffic lights in motion but no crossings; cars seen from very low are only lamps and a few parked bodies.
 - Low-rise blocks in New Jersey are simple boxes.

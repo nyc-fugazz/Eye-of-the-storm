@@ -12,6 +12,7 @@ import { createUI } from './core/ui.js';
 import { createEnv } from './render/env.js';
 import { Pipeline } from './render/pipeline.js';
 import { buildCity } from './render/city.js';
+import { buildRoads } from './render/roads.js';
 import { buildProps } from './render/props.js';
 import { buildWater } from './render/water.js';
 import { buildPrecip } from './render/rain.js';
@@ -35,7 +36,7 @@ async function boot() {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
   const prog = [0, 0], show = () => { $('#bar').style.transform = `scaleX(${prog[0] * .7 + prog[1] * .3})`; };
   let packs;
-  try { packs = await Promise.all([loadPak(city.pack, (p) => { prog[0] = p; show(); }), loadPak('data/noise.pak', (p) => { prog[1] = p; show(); })]); } catch (e) { console.error(e); return fail('The city did not download. Check your connection and reload.'); }
+  try { packs = await Promise.all([loadPak(city.pack, (p) => { prog[0] = p; show(); }), loadPak('data/noise.pak', (p) => { prog[1] = p; show(); }), loadPak('data/roads.pak')]); } catch (e) { console.error(e); return fail('The city did not download. Check your connection and reload.'); }
   prog[0] = prog[1] = 1; show();
   const data = parseCity(packs[0]), env = createEnv(packs[1], data), { meta } = data;
 
@@ -45,7 +46,8 @@ async function boot() {
   const world = new THREE.Scene(), front = new THREE.Scene(); world.matrixWorldAutoUpdate = false;
   const town = buildCity(data, env, quality), props = buildProps(data, env, quality), water = buildWater(env, shared, quality);
   const precip = buildPrecip(env, quality), orion = buildOrion(), fx = buildEffects(env, quality, wtex, res);
-  world.add(town.group, props.group, water, buildLamps(props.group.userData.lampGeo, env, quality), fx.lights);
+  const roads = buildRoads(parseCity(packs[2]).roads, env, quality);
+  world.add(roads.group, town.group, props.group, water, buildLamps(props.group.userData.lampGeo, env, quality), fx.lights);
   const bolts = new Lightning(env, storm, city.strikePoints, wtex, res);
   front.add(orion.root, bolts.mesh, precip.group, fx.group);
   const sg = meta.safeGrid, cell = (x, z) => clampI(Math.floor((z - meta.bounds[2]) / sg.cell), sg.h) * sg.w + clampI(Math.floor((x - meta.bounds[0]) / sg.cell), sg.w), clampI = (v, n) => Math.min(n - 1, Math.max(0, v));
@@ -125,7 +127,7 @@ async function boot() {
     precip.update(dt, delta, vel, env.uWind.value, storm.fall ?? 11, C.rain); const low = 1 - THREE.MathUtils.smoothstep(flight.y, 200, 620); fx.update(dt, delta, env.uWind.value, C.debris ?? Math.min(1, C.damage * low * 1.1) * (1 - C.eye));
     { const c = env.uCore.value; c.x = storm.core.x; c.y = storm.core.z; c.w = storm.land ?? 0; const n = storm.normal; if (n) env.uFront.value.set(n[0], n[1], storm.front, 1); else env.uFront.value.w = 0; const T = env.uTrail.value, g = mission; if (storm.trail && g.trail.length) for (let i = 0; i < 10; i++) { const p = g.trail[Math.min(i, g.trail.length - 1)]; T[i].set(p.x, p.z); } env.uTrailN.value = storm.trail ? Math.min(10, mission.trail.length) : 0; }
     env.uTime.value = t; env.uCam.value.copy(camera.position); water.userData.uYaw.value = Math.atan2(-camera.matrixWorld.elements[8] * -1, -camera.matrixWorld.elements[10] * -1) + Math.PI; { const d = camera.getWorldDirection(mk); water.userData.uYaw.value = Math.atan2(d.x, -d.z); fwd.set(d.x, 0, d.z).normalize(); }
-    bolts.scale = (storm.lightning.quietEye ?? true) ? 1 - C.eye * .8 : 1; bolts.update(dt, camera.position, fwd); town.update(camera.position); props.update(camera.position, quality.reach * quality.reachK);
+    bolts.scale = (storm.lightning.quietEye ?? true) ? 1 - C.eye * .8 : 1; bolts.update(dt, camera.position, fwd); town.update(camera.position); roads.update(camera.position); props.update(camera.position, quality.reach * quality.reachK);
 
     const f = env.uFlash.value, s = f[0].w > f[1].w ? f[0] : f[1]; bolt.color.setRGB(...L.flash); bolt.intensity = s.w * 2.6 + mission.zap * 9; bolt.position.set(s.x - pos.x, s.y - pos.y, s.z - pos.z).normalize().multiplyScalar(80).add(pos); bolt.target.position.copy(pos);
     const cv = env.uCloudLight.value, hv = env.uHazeCold.value, wv = env.uHazeWarm.value, sc = env.uSunCol.value; hemi.color.setRGB(cv.x, cv.y, cv.z).multiplyScalar(1.15); hemi.groundColor.setRGB(hv.x, hv.y, hv.z).multiplyScalar(.8); sun.color.setRGB(wv.x + sc.x * cl, wv.y + sc.y * cl, wv.z + sc.z * cl).multiplyScalar(2.1); sun.position.copy(env.uSun.value).multiplyScalar(100).setY(26 + cl * 14).add(pos); sun.target.position.copy(pos); front.environmentIntensity = lit;

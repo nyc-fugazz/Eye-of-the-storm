@@ -76,6 +76,8 @@ float dmgAt(vec2 xz){
   float d=uDmg.x*smoothstep(uDmg.w,uDmg.z,r)*(.65+.7*texture2D(uNoise2,xz/2900.).a);
   return clamp(d+uDmg.y*smoothstep(1500.,420.,distance(xz,uPlane.xz)),0.,1.);
 }
+// Where a tornado has crossed: a ragged strip of rubble.
+float scarAt(vec2 xz){ if(uTrailN<1) return 0.; return smoothstep(230.,95.,coreDist(xz)+(texture2D(uNoise2,xz/330.).a-.5)*190.); }
 // City power by district: 1 on, 0 out, stuttering as a district fails.
 float powerAt(vec2 xz){
   vec2 q=mat2(.874,.485,-.485,.874)*xz/vec2(390.,560.); float h=hash21(floor(q)+3.)*.94+.03;

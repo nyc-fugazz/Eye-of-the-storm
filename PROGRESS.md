@@ -37,9 +37,14 @@ Frame rates in `reviews/` come from a software renderer in the build machine. Th
 - Scores (own judgement): realism 8.5, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device.
 - Looks fake: streets, New Jersey low-rise blocks, dust interior a bit flat, a dark patch in hurricane cloud during close lightning.
 
+### 30 Dec 2026, milestone 5: streets
+- All 1,931 km of real streets in the map area: wet asphalt, lane paint, lamplight and moving traffic (`tools/bake_roads.py`, `src/render/roads.js`, 212 KB).
+- The tornado leaves a visible strip of rubble: torn-out road, stopped traffic, gutted blocks.
+- Scores (own judgement): realism 9, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device.
+- Looks fake: New Jersey low-rise blocks, dust interior a bit flat, a dark patch in hurricane cloud (hurricane `streets` scene).
+
 ## Next (pick up here)
-1. Read the owner's answers to the three questions in DESIGN.md. Real phone frame rate comes first: if it is under 30, cut triangles (hurricane phone scenes draw 0.8M to 0.95M).
-2. Streets: lanes, crossings, wet reflections, more moving headlights.
-3. Tornado scar should read from the air: darker, visibly wrecked blocks along its track.
-4. Automatic replay of the best moment, using `src/core/cine.js`.
-5. More missions: fly through the East River bridges in the derecho; a night hurricane.
+1. Read the owner's answers to the three questions in DESIGN.md. Real phone frame rate comes first: if it is under 30, cut triangles before adding anything.
+2. The dark patch in hurricane cloud, and New Jersey rooftops.
+3. Automatic replay of the best moment, using `src/core/cine.js`.
+4. More missions: fly through the East River bridges in the derecho; a night hurricane.

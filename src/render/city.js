@@ -54,7 +54,7 @@ void main(){
     float fill=(hi.x-lo.x)*(hi.y-lo.y);
     float win=mix(m.x*m.y,fill,clamp(max(px.x,px.y)*1.7-.45,0.,1.));
     float inside=step(0.,vUV.y);
-    float dm=dmgAt(vP.xz)*step(6.,vUV.y), pw=powerAt(vP.xz);
+    float sc=scarAt(vP.xz), dm=max(dmgAt(vP.xz),sc)*step(6.,vUV.y), pw=powerAt(vP.xz)*(1.-sc);
     em=litCells(cell,seed,style,px)*win*inside*mix(1.4,.85,glass)*pw;
     // a few battery lamps and torches once the grid is gone
     em+=vec3(1.,.72,.4)*step(.9975,hash31(vec3(floor(cell),seed+9.)))*win*inside*(1.-pw)*.8*step(px.x,.8);
@@ -62,7 +62,7 @@ void main(){
     // blown windows: empty dark holes, then whole panels peeled back to slab and insulation
     float sharp=1.-smoothstep(.22,.6,max(px.x,px.y)); float blown=mix(dm*.4,step(hash31(vec3(floor(cell),seed+21.)),dm*.5),sharp)*win; em*=1.-blown*.93; alb=mix(alb,vec3(.006),blown);
     vec2 pq=vec2(vUV.x/19.+seed*.37,vUV.y/26.); float tear=texture2D(uNoise2,pq).a*.6+texture2D(uNoise2,pq*3.3).b*.4;
-    float rip=smoothstep(0.,.02,dm*.62-.12-tear*.72+.1*hash11(seed))*step(24.,vTop);
+    float rip=smoothstep(0.,.02,dm*.62-.12-tear*.72+.1*hash11(seed)+sc*.3)*step(24.,vTop);
     if(rip>0.){ float slab=1.-smoothstep(.10,.16+px.y,f.y), stud=1.-smoothstep(.04,.09+px.x,abs(f.x-.5)*.5); vec3 inner=mix(vec3(.012,.011,.01),vec3(.30,.27,.19),stud*.5*step(.3,hash21(floor(cell)+seed))); inner=mix(inner,vec3(.24,.23,.22),slab); alb=mix(alb,inner,rip); em*=1.-rip; blown=max(blown,rip); }
     // stone banding and grime so big walls are not flat
     alb*=.6+.5*texture2D(uNoise2,vec2(vUV.x/37.+seed,vUV.y/90.)).a;
@@ -73,7 +73,7 @@ void main(){
     float top=vTop-vUV.y; if(vTop>12.){ alb*=1.+.45*(1.-smoothstep(.9,1.3+px.y*3.,top))*(1.-glass); alb*=1.-.45*smoothstep(1.2,1.5,top)*(1.-smoothstep(1.8,4.2,top))*(1.-glass); }
     float ex=min(vUV.x,vInfo.x-vUV.x); alb*=.78+.22*smoothstep(0.,2.2,ex);
     alb=mix(alb,alb*(.55+.9*hash31(vec3(floor(cell/vec2(1.,1.)),seed+3.))),glass*win*smoothstep(.7,.25,px.x)*.7);
-    em*=mix(1.,.34,day);
+    em*=mix(1.,.34,day); alb=mix(alb,vec3(.115,.092,.068)*(.4+1.2*tear),sc*(.4+.5*exp(-max(vUV.y,0.)/30.)));
     glass=max(glass*.75,win*.95)*(1.-blown);
     // floodlit crowns on some of the tall towers
     float crown=step(170.,vTop)*step(.55,h1)*smoothstep(vTop-26.,vTop-4.,vUV.y);
@@ -81,6 +81,7 @@ void main(){
     // street and shopfront spill on the lowest floors
     em+=vec3(1.,.60,.29)*street*glow*alb*1.7*pw;
   }
+  if(roof){ float sr=scarAt(vP.xz); if(sr>0.){ vec4 k=texture2D(uNoise2,vP.xz/17.); float hole=smoothstep(.42,.55,k.a*.6+k.b*.4+sr*.25-.12)*sr; alb=mix(alb,mix(vec3(.17,.135,.10),vec3(.008),step(.52,k.b))*(.5+k.a),hole); } }
   float ao=roof?1.:mix(.42,1.,smoothstep(-5.,70.,vUV.y));
   vec3 amb=mix(uHazeCold*1.1,uCloudLight*1.25,N.y*.5+.5)*ao;
   vec3 sun=uHazeWarm*max(dot(N,normalize(vec3(uSun.x,.22,uSun.z))),0.)*1.15*ao;
@@ -231,6 +232,7 @@ function buildLand(city, env, q) {
       vec4 n1=texture2D(uNoise2,vP.xz/310.), n2=texture2D(uNoise2,vP.zx/57.);
       vec3 veg=mix(vec3(.012,.02,.011),vec3(.035,.042,.022),n1.a*n2.a*1.6), road=vec3(.035,.036,.038)*(.6+n2.a);
       float built=smoothstep(.03,.22,vG), pw=powerAt(vP.xz); vec3 alb=mix(veg,road,built);
+      alb=mix(alb,vec3(.105,.084,.062)*(.35+1.3*n2.a),scarAt(vP.xz)*.9);
       if(N.y<.5) alb=vec3(.06,.056,.05)*(.5+n2.a);
       alb=mix(alb,vec3(.6,.64,.68)*(.7+.5*n2.a),uSnow*smoothstep(.2,.6,N.y));
       vec3 col=alb*(uCloudLight*2.2+uSunCol*uClear*.35+flashOn(vP,N)*2.4);
