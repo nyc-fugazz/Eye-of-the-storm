@@ -38,7 +38,7 @@ export class Extras {
     let left = 0; for (const b of G.b) {
       if (b.got) continue; b.y += Math.sin(m.t * 1.3 + b.k) * dt * 1.5; const dx = b.x - f.x, dy = b.y - f.y, dz = b.z - f.z, d = Math.hypot(dx, dy, dz);
       if (d < 120) { const p = Math.min(1, dt * (d < 60 ? 9 : 4)); b.x -= dx * p; b.y -= dy * p; b.z -= dz * p; }
-      if (d < 38) { b.got = true; this.got++; G.n++; this.add('', b.gold ? 150 : 25, { quiet: true }); m.audio.pluck?.(G.n + (this.strings % 3)); m.fx.puff({ x: b.x, y: b.y, z: b.z }, { x: 0, y: 6, z: 0 }, 7, .6, b.gold ? [2.4, 1.4, .3] : [.6, 2, 1.4]); if (b.gold) this.overcharge(); if (G.n === G.b.length) this.add('Whole string', 200, { chain: 2 }); continue; }
+      if (d < 38) { b.got = true; this.got++; G.n++; this.add('', b.gold ? 150 : 25, { quiet: true }); m.audio.pluck?.(G.n + (this.strings % 3)); for (let i = 0, n = b.gold ? 14 : 8, v = f.speed; i < n; i++) { const a = i / n * 6.283 + R(), k = 16 + R() * 14; m.fx.puff({ x: f.x + Math.sin(f.heading) * 14, y: f.y + 2, z: f.z - Math.cos(f.heading) * 14 }, { x: Math.sin(f.heading) * v + Math.cos(f.heading) * Math.cos(a) * k, y: Math.sin(a) * k, z: -Math.cos(f.heading) * v + Math.sin(f.heading) * Math.cos(a) * k }, .7 + R() * .8, .55, b.gold ? [5, 3, .6] : [1.2, 4.2, 3]); } if (b.gold) this.overcharge(); if (G.n === G.b.length) this.add('Whole string', 200, { chain: 2 }); continue; }
       if (dx * Math.sin(f.heading) - dz * Math.cos(f.heading) < -90) b.past = true; if (!b.past) left++;
     }
     G.t = (G.t ?? 0) + dt; if (!left || G.t > 15) { this.string = null; this.wait = 2.2 + R() * 2.5; }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export default {
   id: 'core', name: 'Into the core', line: 'Reach the center, drop the probe, get out alive.',
   fits: () => true,
-  start() {},
+  start(m) { m.lane = m.storm.river ? m.sea.channel(9500, -2500, -800) : null; },
   step(m) {
     const { W, storm } = m;
     if (m.phase === 'in') {
@@ -18,6 +18,8 @@ export default {
   },
   target(m) {
     const { storm, flight: f, W } = m, c = m.core;
+    // Lead the pilot up the river, low, with the skyline alongside, until the core is close
+    if (m.phase === 'in' && m.lane && f.z > c.z + 2700) { const z = f.z - 1500; return { x: m.lane(z) - 40, y: 170, z, label: storm.coreName ?? 'Core', dist: W.core - storm.coreRadius, alt: 190 }; }
     if (m.phase === 'in') return { x: c.x, y: Math.max(f.y, 150), z: c.z, label: storm.coreName ?? 'Core', dist: W.core - storm.coreRadius };
     const a = Math.atan2(f.x - c.x, -(f.z - c.z)); return { x: c.x + Math.sin(a) * storm.escapeRadius, y: f.y, z: c.z - Math.cos(a) * storm.escapeRadius, label: 'Clear air', dist: storm.escapeRadius - W.core };
   },

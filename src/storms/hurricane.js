@@ -9,8 +9,8 @@ export default {
   tagline: 'Punch through the eyewall. Reach the calm.',
   category: 'Category 4',
   core,
-  start: { x: -350, y: 260, z: 9500, heading: 0.03 },
-  coreRadius: 520,          // the probe drops inside this
+  start: { x: -950, y: 230, z: 9500, heading: 0.1 },
+  river: true, coreRadius: 520,          // the probe drops inside this
   escapeRadius: 6200,
   cloudBase: 560, cloudTop: 2900, cloudDensity: 0.017,
   lightDir: [-0.93, 0.15, -0.36],

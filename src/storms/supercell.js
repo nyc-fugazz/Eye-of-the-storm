@@ -4,7 +4,7 @@ const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
 const R = 12500, HOME = { x: 2700, z: -1500 }, core = { ...HOME };
 export default {
   id: 'supercell', name: 'Supercell', tagline: 'A mothership over Manhattan, and the whole city laid out below it.', category: 'Rotating storm', coreName: 'Updraft',
-  core, start: { x: -700, y: 260, z: 8300, heading: 0.12 }, coreRadius: 450, escapeRadius: 4200, wallAt: 2600,
+  core, start: { x: -1500, y: 250, z: 8600, heading: 0.2 }, coreRadius: 450, escapeRadius: 4200, wallAt: 2600,
   cloudBase: 900, cloudTop: 3600, cloudFloor: 330, cloudDensity: 0.02, cloudAir: .3, cloudRange: 9000, shade: true, visibility: 9800, exposure: 1.1, clearSky: .7,
   lightDir: [-0.90, 0.085, 0.43], spin: 0.042, reach: [500, 3600], damage: .8, build: 60, blackout: .75, push: .3, wearRate: .8, surge: .3, waves: 3.4, precip: 'rain', hunt: true, clearCity: true,
   colors: { hazeCold: [0.10, 0.125, 0.165], hazeWarm: [0.56, 0.31, 0.17], zenith: [0.03, 0.045, 0.07], cloudLight: [0.13, 0.16, 0.205], flash: [0.78, 0.8, 1.0], sun: [1.25, .56, .25] },

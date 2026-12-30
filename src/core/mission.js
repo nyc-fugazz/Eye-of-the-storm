@@ -68,7 +68,7 @@ export class Mission {
     if (this.phase === 'done' || this.phase === 'drop') return;
     if (W.turb > 1) this.hurt((W.turb - .9) * dt * .8 * (storm.wearRate ?? 1.1) * (1 + f.boost * .4), false);
     if ((this.hitT -= dt) < 0) {
-      this.hitT = .8 + R() * 2.4; const low = 1 - THREE.MathUtils.smoothstep(f.y, 140, 480), risk = (W.debris ?? W.damage * low) * .34 + (W.hail ?? 0) * .6;
+      this.hitT = .8 + R() * 2.4; const low = 1 - THREE.MathUtils.smoothstep(f.y, 140, 480), risk = (W.debris ?? W.damage * low) * .15 + (W.hail ?? 0) * .6;
       if (R() < risk) this.hurt(2 + R() * 4.5);
     }
     if (W.wall > .6 && R() < dt * .045) { this.zap = 1; this.hurt(6); this.audio.thunder(60, true); this.radio('struck'); }

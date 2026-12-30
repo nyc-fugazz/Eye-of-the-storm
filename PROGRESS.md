@@ -2,7 +2,7 @@
 
 **Pick up here:** see "Next" at the bottom. Read CLAUDE.md, DESIGN.md and REFERENCE.md first.
 
-Frame rates in `reviews/` come from a software renderer in the build machine. They compare builds; they are not phone or laptop speeds. The real number is the readout at the top right of the game.
+Frame rates in `reviews/` come from a software renderer in the build machine. They compare builds; they are not phone or laptop speeds. The real number is the readout at the bottom left of the game.
 
 ## Log
 ### 30 Dec 2026, milestone 1: hurricane
@@ -49,8 +49,14 @@ Frame rates in `reviews/` come from a software renderer in the build machine. Th
 - Sound on/off button, limiter, propeller rasp. The touch test now checks sound starts, mutes, and comes back after an interruption.
 - End screen shows the score split.
 
+### 30 Dec 2026, milestone 6: likability pass (owner's second feedback)
+- Controls: turning rebuilt, smaller stick, light aim help. Music: adaptive score per storm. Water: wind chop, whitecaps, foam.
+- New: supercell, City Dash, Lights on, Free flight, balloons, chains, flying objects, surprise events, postcards, hangar, daily storm, dares, pause.
+- Bot flights: every scored mission is winnable, none is won by sitting still. Damage was eased about 20 percent to get the hurricane core back to winnable.
+- Unchecked on real hardware: frame rate, and how the music sounds.
+
 ## Next (pick up here)
-1. Read the owner's answers to the three questions in DESIGN.md. Real phone frame rate comes first: if it is under 30, cut triangles before adding anything.
-2. The dark patch in hurricane cloud, and New Jersey rooftops.
-3. Automatic replay of the best moment, using `src/core/cine.js`.
-4. More missions: fly through the East River bridges in the derecho; a night hurricane.
+1. Read the owner's answers to the questions in DESIGN.md. Phone frame rate comes first: if it is under 30, cut flying objects and wave count on Mobile before adding anything.
+2. Tune the music from what the owner hears.
+3. The dark patch in hurricane cloud, thin rings on the surge wave at low angles, New Jersey rooftops.
+4. Automatic replay of the best moment, using `src/core/cine.js`.

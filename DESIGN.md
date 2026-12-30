@@ -1,7 +1,7 @@
 # Design log
 
 ## Where we are
-All five storms and seven mission types, playable on phone and laptop. PROGRESS.md has the running log and the exact next step.
+Six storms and ten mission types, playable on phone and laptop. PROGRESS.md has the running log and the exact next step.
 
 ## Decided
 | # | Decision | Why |
@@ -58,15 +58,37 @@ All five storms and seven mission types, playable on phone and laptop. PROGRESS.
 | The end screen splits the score into mission, airframe and style | The owner asked how scoring works; the game never said |
 | Every deploy must pass the flight tests and an emulated-touch run | Milestone 1 shipped with dead phone steering: a menu tap never released the joystick. Fixed the same night |
 
+## Likability pass (30 Dec 2026, owner's second round of feedback)
+| Call | Why |
+|---|---|
+| Turn rate is set by the thumb, not by textbook bank physics. Half stick now turns round in about 8 seconds, was 35 | Owner found it hard to turn. Partial stick was barely turning at all, and boosting made it worse |
+| Light aim help toward the target, only while steering | Easier without playing itself. The bot that sits still wins no scored mission |
+| Difficulty comes from weather, flying objects and clocks, not from the controls | Owner wants it easier to fly but still challenging |
+| Music is written in code, one key, tempo and tune per storm, with layers that follow the danger | No licences, no downloads, and it reacts to play. Own on/off button |
+| Water: sharp wind waves, whitecaps and foam webs on top of the swell | Smooth swell alone looked like plastic |
+| **Supercell** over Manhattan in clear air | The one storm where you see the whole city |
+| The supercell must stay a wide, dark, flat ceiling. Never a column or pale plume | An early version looked like smoke over Lower Manhattan. Rejected under rule 5. Check this after any change to it |
+| **City Dash** (16 rings across three boroughs), **Lights on** (relight eight neighborhoods at night), **Free flight** | Missions that leave the Hudson |
+| Weather balloons to collect in every mission: 25 each, 200 for a whole string, a gold one gives 8 seconds of overcharge | Owner asked for collectibles alongside the mission |
+| Chains multiply points up to five times and lapse after 7 seconds; near misses pay only while steering | First version went to ten times, and doing nothing outscored flying the mission |
+| Big recognisable things in the air: water towers, billboards, trees, empty cabs, containers, hot dog carts, scaffolding | Owner asked for more objects blown around. Cabs are empty; no people are ever shown |
+| Surprise events: debris burst, microburst, lightning barrage, waterspouts, a runaway parade pigeon | No two flights the same |
+| Reasons to return: 16 landmark postcards, seven paint jobs, a daily storm with a twist and a streak, "Challenge a friend" links | All kept on the device. The link holds only storm, mission and score, nothing about the player |
+| Random debris hits you cannot see are cut by more than half; the objects you can see and dodge do the damage | Half the hurricane's damage was luck. Losing should feel like your fault |
+| One World Trade is not a postcard | Rule 5: nothing should pay a player to fly at it |
+| Hurricane core run follows the river low until the last stretch | It used to climb into gray cloud and lose the skyline |
+
 ## Proposed, not decided
 - **Automatic replay clip** of the best ten seconds, framed like storm-chaser footage.
 
 ## Open questions for the owner
-1. Does the plane feel right on your phone: too heavy, too twitchy, or good?
-2. What frame rate does the top-right readout show in the hurricane and near the tornado?
+1. Does the plane turn the way you want now?
+2. What frame rate does the bottom-left readout show in the hurricane and near the tornado?
 3. Which mission do you replay, and which do you skip?
+4. Is the music right: tune, energy, volume against the storm?
 
 ## Known gaps
-- Frame rate on a real phone or laptop has never been measured.
+- Frame rate on a real phone or laptop has never been measured. The new objects and water add to the load.
+- The music has been measured (levels, balance) but never listened to by a person.
 - Streets have lanes and traffic lights in motion but no crossings; cars seen from very low are only lamps and a few parked bodies.
 - Low-rise blocks in New Jersey are simple boxes.

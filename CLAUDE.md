@@ -31,20 +31,20 @@ Build order: flight feel and the plane, hurricane, NYC and storm damage, tornado
 - No leaderboards, accounts or multiplayer yet. Planes, storms and cities stay separate data-driven modules so those can be added without a rewrite.
 
 ## Hard rules
-1. No plane-into-building impacts, no tower collapses, nothing that echoes 9/11. The city guard in `src/core/flight.js` enforces the first; `npm test` must prove it after any change to flight, planes or city data.
+1. No plane-into-building impacts, no tower collapses, nothing that echoes 9/11. The city guard in `src/core/flight.js` enforces the first; `npm test` must prove it after any change to flight, planes or city data. The supercell must stay a wide dark ceiling, never a column or plume, and One World Trade is never a target or collectible.
 2. Phone steering is by dragging a finger, never by tilting the phone.
 
 ## Map of the code
 - `src/planes/`, `src/storms/`, `src/cities/`, `src/missions/`: modules. A new plane, storm, city or mission is a new file here plus one line in its `index.js`. `src/missions/index.js` documents the mission interface.
-- `src/core/`: `flight.js` (flight model and city guard, pure maths), `mission.js` (runs any mission; wear, damage, scoring), `ui.js` (menus, HUD, debrief), `cine.js` (opening sweep, menu and debrief shots), `sea.js` (CPU copy of the swell; keep in step with `WAVES` in `env.js`), input, quality tiers, sound, data loading.
-- `src/render/`: `pipeline.js` (frame order, clouds, funnel, post), `city.js`, `roads.js` (streets and traffic), `props.js` (trees, cars, tanks, cranes, ships, bridges), `water.js`, `rain.js` (rain, snow, dust), `effects.js` (debris, blowouts, smoke, flares, parachute drops), `lightning.js`, `env.js` (shared weather uniforms and damage maths).
+- `src/core/`: `flight.js` (flight model and city guard, pure maths), `mission.js` (runs any mission; wear, damage, scoring), `ui.js` (menus, HUD, debrief), `cine.js` (opening sweep, menu and debrief shots), `sea.js` (CPU copy of the swell; keep in step with `WAVES` in `env.js`), `extras.js` (balloons, chains, flying hazards, surprise events, postcards), `progress.js` (bests, stars, paint jobs, daily storm, dares), `music.js` (adaptive score), input, quality tiers, sound, data loading.
+- `src/render/`: `pipeline.js` (frame order, clouds, funnel, post), `city.js`, `roads.js` (streets and traffic), `props.js` (trees, cars, tanks, cranes, ships, bridges), `water.js`, `rain.js` (rain, snow, dust), `effects.js` (debris, blowouts, smoke, flares, parachute drops), `lightning.js`, `flotsam.js` (large flying objects, balloons, rings, waterspouts, pigeon), `env.js` (shared weather uniforms and damage maths).
 - `public/data/*.pak`: baked city and noise. Rebuild with `tools/fetch_data.py`, `tools/bake_city.py`, `tools/bake_roads.py`, `tools/bake_noise.py`.
 
 World frame: metres, +x east, +z south, y up, origin mid-Hudson off W 44th St. World materials write distance from camera into alpha; additive ones must use `DIST_BLEND` so they do not overwrite it.
 
 ## Commands
 - `npm install`, `npm run dev`, `npm test`, `npm run build`
-- `node tools/review.mjs [storm] [scenes] [--laptop|--phone]`: screenshots. `node tools/playtest.mjs [storm] [mission]`: a bot flies every mission to the end. `node tools/touchtest.mjs <dir>`: menus and steering by emulated touch. All three need `npm run build` first.
+- `node tools/review.mjs [storm] [scenes] [--laptop|--phone] [--quick]`: screenshots (`--quick` is small and fast, for work in progress). `node tools/playtest.mjs [storm] [mission]`: a bot flies every mission to the end, well and then idle (a storm list like `dust,tornado` works; several can share one preview server). `node tools/touchtest.mjs <dir>`: menus and steering by emulated touch. All three need `npm run build` first.
 - `npm run deploy` runs the flight tests and the touch test and publishes nothing if either fails. Commit first, so the published label matches.
 - URL switches: `?q=ultra` or `?q=mobile` forces a tier; `?manual` exposes `window.game` and stops the loop, for screenshots.
-- Look at screenshots of any visual change before publishing. Headless Chromium renders in software, so it proves looks and logic, never frame rate. Frame rate comes from the readout at the top right on the owner's phone.
+- Look at screenshots of any visual change before publishing. Headless Chromium renders in software, so it proves looks and logic, never frame rate. Frame rate comes from the readout at the bottom left on the owner's phone.
