@@ -16,11 +16,12 @@ vec3 litCells(vec2 cell, float seed, float style, vec2 px){
     float s=exp2(l0+float(i)); vec2 id=floor(cell/s);
     float r=hash31(vec3(id,seed+s)), q=hash31(vec3(id.yx+7.,seed*1.7+s));
     float fl=hash21(vec2(id.y,seed+3.1));
-    float share=mix(.2,.3*step(.6,fl)+.05,step(.5,style))*mix(.45,1.35,hash11(seed*.37));
+    float zone=hash31(vec3(floor(id/vec2(5.,4.)),seed+13.+s));
+    float share=mix(.15*(.35+1.3*zone),.42*step(.68,fl)*step(.25,zone)+.03,step(.5,style))*mix(.35,1.35,hash11(seed*.37));
     float on=l0+float(i)<.5?step(1.-share,r):share*(.25+1.5*r*r*1.3);
-    vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.56),q), cool=mix(vec3(1.,.93,.82),vec3(.84,.92,1.),q);
+    vec3 warm=mix(vec3(1.,.56,.25),vec3(1.,.74,.47),q), cool=mix(vec3(1.,.88,.70),vec3(.80,.89,1.),q*q);
     vec3 c=mix(warm,cool,step(mix(.86,.45,step(.5,style)),hash21(vec2(seed,id.y*.13+q))));
-    sum+=c*on*(.45+.9*q)*(i==0?1.-k:k);
+    sum+=c*on*(.25+1.1*q*q)*(i==0?1.-k:k);
   }
   return sum;
 }
@@ -32,11 +33,18 @@ void main(){
   bool roof=vInfo.x<=0.;
   float h1=hash11(seed*.71), h2=hash11(seed*1.93+4.);
   vec3 brick=mix(vec3(.19,.115,.08),vec3(.27,.235,.19),h1); brick=mix(brick,vec3(.16,.155,.15),step(.7,h2));
-  vec3 alb=style>.5?mix(vec3(.03,.038,.045),vec3(.06,.065,.07),h1):brick;
+  float h3=hash11(seed*3.31+1.), day=smoothstep(.36,.78,dot(uHazeWarm+uCloudLight,vec3(.3333))), day0=max(day,uClear);
+  brick=mix(brick,vec3(.31,.285,.24),step(.62,h3)*step(h2,.7)); brick=mix(brick,vec3(.23,.10,.065),step(h3,.2)); brick=mix(brick,vec3(.36,.35,.33),step(.93,h3));
+  vec3 curtain=h3<.3?vec3(.035,.055,.07):h3<.55?vec3(.04,.062,.058):h3<.8?vec3(.022,.022,.024):vec3(.075,.06,.045);
+  vec3 alb=style>.5?curtain*(.7+.6*h1):brick;
   vec3 em=vec3(0.); float glass=style>.5?1.:0.;
   float street=exp(-max(vUV.y,0.)/20.), glow=cityGlow(vP.xz);
   if(roof){
-    alb=vec3(.07,.072,.075)*(.6+.8*texture2D(uNoise2,vP.xz/46.).a);
+    vec4 rn=texture2D(uNoise2,vP.xz/46.+seed*.13); alb=mix(vec3(.055,.056,.06),h1>.72?vec3(.21,.205,.19):vec3(.10,.095,.09),h2)*(.55+.9*rn.a);
+    if(d<2600.&&N.y>.9){ vec2 rp=mat2(.8746,.4848,-.4848,.8746)*vP.xz, rc=rp/8.5, ri=floor(rc), rf=fract(rc)-.5; float r0=hash21(ri+seed), near=smoothstep(2600.,1200.,d);
+      vec2 hs=vec2(.16+.2*fract(r0*17.),.14+.2*fract(r0*31.)), o=(vec2(fract(r0*57.),fract(r0*91.))-.5)*.25, e=abs(rf-o)-hs, sh=abs(rf-o-vec2(.14,.1))-hs; float aa=d*.0009/8.5+.01, on=step(.66,r0)*near;
+      float box=(1.-smoothstep(-aa,aa,max(e.x,e.y)))*on, shade=(1.-smoothstep(-aa,aa+.05,max(sh.x,sh.y)))*on; alb*=1.-.62*shade*(1.-box); alb=mix(alb,mix(vec3(.20,.21,.215),vec3(.09,.095,.1),step(.5,fract(r0*7.)))*(.8+.4*step(.5,fract(rf.x*14.))),box);
+      alb*=1.-.3*near*(1.-smoothstep(0.,.03+aa,abs(fract(rp.x/11.+seed)-.5)))*(1.-box); }
   } else {
     float ww=mix(2.6,1.55,glass)*(.9+.7*h2), fh=mix(3.3,4.05,glass);
     float n=max(1.,floor(vInfo.x/ww)); vec2 cell=vec2(vUV.x/vInfo.x*n,vUV.y/fh);
@@ -59,10 +67,17 @@ void main(){
     // stone banding and grime so big walls are not flat
     alb*=.6+.5*texture2D(uNoise2,vec2(vUV.x/37.+seed,vUV.y/90.)).a;
     alb*=1.-.25*(1.-smoothstep(0.,.06+px.y,f.y))*(1.-glass);
+    float bay=2.+floor(h1*3.), bf=abs(fract((cell.x+.0)/bay)-.5)*2., bp=px.x*2./bay, solid=1.-win; float pier=smoothstep(.80-bp,.88+bp,bf)*(1.-smoothstep(.25,.9,bp));
+    alb*=mix(1.,mix(.80,1.24,pier),solid*(1.-.5*glass)); // piers stand proud and catch light, the bays between sit back
+    alb*=mix(1.,.55+.45*smoothstep(0.,.09+px.y,1.-f.y),solid*step(px.y,.5)*(1.-rip)*.6);
+    float top=vTop-vUV.y; if(vTop>12.){ alb*=1.+.45*(1.-smoothstep(.9,1.3+px.y*3.,top))*(1.-glass); alb*=1.-.45*smoothstep(1.2,1.5,top)*(1.-smoothstep(1.8,4.2,top))*(1.-glass); }
+    float ex=min(vUV.x,vInfo.x-vUV.x); alb*=.78+.22*smoothstep(0.,2.2,ex);
+    alb=mix(alb,alb*(.55+.9*hash31(vec3(floor(cell/vec2(1.,1.)),seed+3.))),glass*win*smoothstep(.7,.25,px.x)*.7);
+    em*=mix(1.,.34,day);
     glass=max(glass*.75,win*.95)*(1.-blown);
     // floodlit crowns on some of the tall towers
     float crown=step(170.,vTop)*step(.55,h1)*smoothstep(vTop-26.,vTop-4.,vUV.y);
-    em+=mix(vec3(1.,.93,.82),vec3(.6,.8,1.),step(.7,h2))*crown*.3*pw;
+    em+=mix(vec3(1.,.93,.82),vec3(.6,.8,1.),step(.7,h2))*crown*.3*pw*(1.-.9*day);
     // street and shopfront spill on the lowest floors
     em+=vec3(1.,.60,.29)*street*glow*alb*1.7*pw;
   }
@@ -74,7 +89,7 @@ void main(){
   vec3 col=alb*(amb*1.5+sun+flashOn(vP,N)*2.4)+em;
   // wet surfaces mirror the sky
   vec3 R=reflect(-V,N); float fr=mix(.035,.17,glass)+(roof?.35:.75)*pow(1.-max(dot(N,V),0.),5.);
-  col+=skyFar(vec3(R.x,abs(R.y),R.z))*fr*mix(.55,1.5,glass);
+  vec3 sk=skyFar(vec3(R.x,abs(R.y)*.6+.02,R.z)); sk=mix(sk,vec3(dot(sk,vec3(.3,.5,.2))),.62*day0); col+=sk*fr*mix(.55,1.5,glass);
   col+=flashOn(vP,R)*fr*mix(.4,1.4,glass);
   gl_FragColor=vec4(col,d);
 }`;
@@ -195,10 +210,9 @@ export function buildCity(city, env, quality) {
   }
 
   group.add(buildLand(city, env, q), buildLights(city, env, q, quality), buildBeacons(beacons, env));
-  const far2 = quality.cityFar ** 2;
   return {
     group,
-    update(cam) { for (const t of list) { const v = (t.x - cam.x) ** 2 + (t.z - cam.z) ** 2 < far2; for (const m of t.meshes) m.visible = v; } },
+    update(cam) { const far2 = (quality.cityFar * (quality.farK ?? 1)) ** 2; for (const t of list) { const v = (t.x - cam.x) ** 2 + (t.z - cam.z) ** 2 < far2; for (const m of t.meshes) m.visible = v; } },
     sites,
   };
 }

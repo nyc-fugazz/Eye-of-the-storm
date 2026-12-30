@@ -219,7 +219,7 @@ export class Pipeline {
   setSize(w, h) {
     this.w = w; this.h = h;
     this.world.setSize(w, h); this.hdr.setSize(w, h);
-    const lw = Math.max(8, Math.round(w * this.quality.volScale)), lh = Math.max(8, Math.round(h * this.quality.volScale));
+    const lw = Math.max(8, Math.round(w * this.quality.volScale * (this.quality.volK ?? 1))), lh = Math.max(8, Math.round(h * this.quality.volScale * (this.quality.volK ?? 1)));
     this.vol.setSize(lw, lh); this.hist.forEach((t) => t.setSize(lw, lh));
     this.cam.uRes.value.set(w, h); this.cam.uLow.value.set(lw, lh);
     this.mirror.setSize(Math.max(8, w >> 2), Math.max(8, h >> 2));
