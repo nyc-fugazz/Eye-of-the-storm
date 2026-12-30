@@ -1,7 +1,7 @@
 // Arcade flight model. Pure maths, no rendering, so it can be tested in Node.
 // Heading 0 = north (-z), positive = clockwise (east).
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const expo = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.45);
+const expo = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.12);
 
 // Critically damped spring: smooth start and stop, no overshoot.
 function spring(s, key, target, time, dt) {
@@ -72,11 +72,16 @@ export class Flight {
     }
     return worst;
   }
-  /** `air` = { wx, wz, wy } wind in m/s, already scaled to how hard it should push the plane. */
+  /** Turn rate at a bank angle. Set by the thumb, not by physics: boosting costs a little agility, never most of it. */
+  turn(bank) { const p = this.p; return p.turnRate * Math.sin(clamp(bank / p.maxBank, -1, 1) * 1.3) / Math.sin(1.3) * Math.pow(p.cruise / this.speed, .4); }
+  /** `air` = { wx, wz, wy, aim } wind in m/s, already scaled to how hard it should push the plane. */
   step(dt, input, air = CALM) {
     const g = 1 - Math.exp(-dt * 1.6); this.driftX += (air.wx - this.driftX) * g; this.driftZ += (air.wz - this.driftZ) * g; this.lift += (air.wy - this.lift) * (1 - Math.exp(-dt * 2.4));
     const p = this.p, a = this.area;
     let sx = clamp(expo(clamp(input.x, -1, 1)) + this.pull, -1, 1), sy = expo(clamp(input.y, -1, 1));
+
+    // A light hand on the yoke: with the stick near centre, drift the nose onto whatever the marker points at.
+    if (air.aim && Math.abs(air.aim) < .5) sx = clamp(sx + clamp(air.aim * 1.1, -.2, .2) * Math.max(0, 1 - Math.abs(sx) * 2.5), -1, 1);
 
     // Edge of the map: ease the plane back round toward the middle.
     const m = a.limits;
@@ -89,7 +94,7 @@ export class Flight {
 
     // City guard: the plane cannot be flown into a building. It climbs over or turns away.
     let guard = 0;
-    const most = 9.81 * Math.tan(p.maxBank) / this.speed * p.turnGain, want = most * clamp(sx, -1, 1);
+    const most = this.turn(p.maxBank), want = this.turn(sx * p.maxBank);
     const straight = Math.max(this.shortfall(want), this.shortfall(this.headingRate));
     if (straight > -40) {
       guard = clamp((straight + 40) / 40, 0, 1);
@@ -103,7 +108,7 @@ export class Flight {
     this.guard += (guard - this.guard) * (1 - Math.exp(-dt * 6));
 
     this.boost += ((input.boost ? 1 : 0) - this.boost) * (1 - Math.exp(-dt * 2.2));
-    spring(this, 'speed', p.cruise + (p.boost - p.cruise) * (input.boost && guard < .3 ? 1 : 0) - this.hurt * 14, 1.1, dt);
+    spring(this, 'speed', p.cruise + (p.boost - p.cruise) * (input.boost && guard < .3 ? 1 : 0) - this.hurt * 14 - Math.abs(sx * sx * sx) * 12, .9, dt);
     spring(this, 'bank', sx * p.maxBank, Math.abs(sx) > 0.02 || guard > 0 ? p.rollTime : p.levelTime, dt);
 
     let wantPitch = sy > 0 ? sy * p.maxClimb : sy * p.maxDive;
@@ -112,8 +117,7 @@ export class Flight {
     wantPitch = wantPitch * (1 - guard) + Math.max(wantPitch, p.guardPitch * ceil) * guard;
     spring(this, 'pitch', wantPitch, guard > 0.5 ? 0.45 : p.pitchTime, dt);
 
-    // Coordinated turn, sharpened so it feels responsive on a small screen.
-    this.headingRate = 9.81 * Math.tan(this.bank) / this.speed * p.turnGain;
+    this.headingRate = this.turn(this.bank);
     this.heading += this.headingRate * dt;
     const c = Math.cos(this.pitch);
     this.x += (Math.sin(this.heading) * c * this.speed + this.driftX) * dt;

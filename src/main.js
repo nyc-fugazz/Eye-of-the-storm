@@ -65,7 +65,7 @@ async function boot() {
   };
   window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
 
-  const audio = new Audio(touch), ui = createUI(STORMS, missionsFor, { pick: (id) => preview(id), fly: (id, j) => begin(id, j), again: () => begin(storm.id, mission.job.id), menu: () => toMenu(), mute: (v) => audio.mute(v), muted: audio.muted });
+  const audio = new Audio(touch), ui = createUI(STORMS, missionsFor, { pick: (id) => preview(id), fly: (id, j) => begin(id, j), again: () => begin(storm.id, mission.job.id), menu: () => toMenu(), mute: (v) => audio.mute(v), muted: audio.muted, tune: (v) => audio.tune(v), music: !audio.tuneOff });
   const input = new Input(stage, ui), flight = new Flight(plane, city.area, new SafetyMap(meta, data.safe)), sea = new Sea(data), gov = new Governor(quality, apply);
   const mission = new Mission({ bolts, storm, job: missionsFor(storm)[0], flight, env, fx, ui, audio, city: town, sea, onCut: () => { pipe.frame = 0; cut = true; } });
   const cine = new Cine(flight, sea);
@@ -78,8 +78,10 @@ async function boot() {
     env.uCore.value.set(s.core.x, s.core.z, 0, 0); env.uDmg.value.z = s.reach?.[0] ?? 2100; env.uDmg.value.w = s.reach?.[1] ?? 8800; env.uSnow.value = s.snow ?? 0; fx.orbit.visible = !!s.funnel; env.uClear.value = 0; precip.uKind.value = PRECIP[s.precip] ?? 0;
     flight.start = s.start; flight.reset(); { const at = mission.reset(s, job); if (at) { flight.start = at; flight.reset(); } } camH = flight.heading; camP = camR = 0; cut = true; pipe.frame = 0; fade = 0;
   }
-  const preview = (id) => { const s = STORMS.find((q) => q.id === id); if (s !== storm) { setStorm(s); cine.open(false); } };
-  function begin(id, job) { audio.unlock(); const s = STORMS.find((q) => q.id === id); setStorm(s, missionsFor(s).find((j) => j.id === job) ?? missionsFor(s)[0]); playing = true; cine.open(true); input.clear(); ui.playing(true); }
+  // How much of the band should be playing: calm in the eye and the menus, everything in the wall
+  let heat = .3; const score = (W, dt) => { const m = mission, on = m.phase === 'in' || m.phase === 'out' || m.phase === 'drop'; const want = !playing ? .3 : !on ? (m.won ? .5 : .12) : (W.eye ?? 0) > .6 ? .16 : Math.min(1, .42 + (W.wall ?? 0) * .4 + m.near * .22 + flight.boost * .12 + Math.min(.2, W.turb * .12) + (m.hull < 35 ? .15 : 0) + (m.heat ?? 0)); heat += (want - heat) * Math.min(1, dt * (want > heat ? .9 : .5)); return heat; };
+  const preview = (id) => { audio.music?.play(id); const s = STORMS.find((q) => q.id === id); if (s !== storm) { setStorm(s); cine.open(false); } };
+  function begin(id, job) { audio.unlock(); audio.music?.play(id); audio.music?.restart(); heat = .4; const s = STORMS.find((q) => q.id === id); setStorm(s, missionsFor(s).find((j) => j.id === job) ?? missionsFor(s)[0]); playing = true; cine.open(true); input.clear(); ui.playing(true); }
   function toMenu() { playing = false; cine.open(false); setStorm(storm); ui.playing(false); }
 
   const pos = new THREE.Vector3(), prevCam = new THREE.Vector3(), fwd = new THREE.Vector3(), vel = new THREE.Vector3(), delta = new THREE.Vector3(), look = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), wind = new THREE.Vector2(), C = {}, mk = new THREE.Vector3();
@@ -132,7 +134,7 @@ async function boot() {
     const f = env.uFlash.value, s = f[0].w > f[1].w ? f[0] : f[1]; bolt.color.setRGB(...L.flash); bolt.intensity = s.w * 2.6 + mission.zap * 9; bolt.position.set(s.x - pos.x, s.y - pos.y, s.z - pos.z).normalize().multiplyScalar(80).add(pos); bolt.target.position.copy(pos);
     const cv = env.uCloudLight.value, hv = env.uHazeCold.value, wv = env.uHazeWarm.value, sc = env.uSunCol.value; hemi.color.setRGB(cv.x, cv.y, cv.z).multiplyScalar(1.15); hemi.groundColor.setRGB(hv.x, hv.y, hv.z).multiplyScalar(.8); sun.color.setRGB(wv.x + sc.x * cl, wv.y + sc.y * cl, wv.z + sc.z * cl).multiplyScalar(2.1); sun.position.copy(env.uSun.value).multiplyScalar(100).setY(26 + cl * 14).add(pos); sun.target.position.copy(pos); front.environmentIntensity = lit;
     const F = pipe.mFinal.uniforms; fade += ((playing ? 1 : .8) - fade) * (1 - Math.exp(-real * 1.8)); F.uFade.value = fade; F.uSpeed.value = flight.boost; F.uExpo.value = (storm.exposure ?? 1) * (1 + C.wall * .55 - cl * .12) + mission.zap * 2.5; F.uWet.value = Math.min(1, C.rain * 1.3) * (storm.precip === 'rain' ? 1 : .25); F.uCrack.value += (THREE.MathUtils.smoothstep(100 - mission.hull, 62, 96) - F.uCrack.value) * Math.min(1, real * 5); F.uFrost.value = Math.min(1, mission.ice * 1.1); F.uHurt.value = mission.hurtFlash * .8; F.uStatic.value = mission.phase === 'lost' ? Math.min(1, mission.lostT * .9) : 0;
-    audio.update({ speed01: (flight.speed - plane.cruise) / (plane.boost - plane.cruise), boost: flight.boost, turn: flight.bank, rain: C.rain, wind: C.wind, eye: C.eye, hull: mission.hull, engines: mission.engines.reduce((a, b) => a + b), surf: Math.max(mission.surf, W.roar ?? 0), live: mission.phase === 'lost' ? 0 : playing ? 1 : .4 });
+    audio.update({ speed01: (flight.speed - plane.cruise) / (plane.boost - plane.cruise), boost: flight.boost, turn: flight.bank, rain: C.rain, wind: C.wind, eye: C.eye, hull: mission.hull, engines: mission.engines.reduce((a, b) => a + b), surf: Math.max(mission.surf, W.roar ?? 0), live: mission.phase === 'lost' ? 0 : playing ? 1 : .4, level: score(W, real), score: playing ? .62 : .5 });
     renderer.info.reset(); if (!window.game?.dry) pipe.render(world, front, camera);
 
     if (playing) { const on = mission.phase === 'in' || mission.phase === 'out', q = on ? mission.job.target(mission) : null; if (q) mk.set(q.x, q.y, q.z).project(camera); ui.marker(mk, stage, cine.busy ? null : q); }

@@ -1,6 +1,7 @@
+import { Music } from './music.js';
 // All sound is synthesised: turboprops, airflow, rain on the hull, wind howl, thunder that arrives late.
 export class Audio {
-  constructor(phone) { this.phone = phone; try { this.muted = localStorage.getItem('eots:mute') === '1'; } catch { this.muted = false; } }
+  constructor(phone) { this.phone = phone; try { this.muted = localStorage.getItem('eots:mute') === '1'; this.tuneOff = localStorage.getItem('eots:music') === '0'; } catch { this.muted = false; } }
   /** Call from every tap. Phones only allow sound to begin inside one, and can take it away again after a call or a lock. */
   unlock() {
     // Web sound is silenced by the iPhone's silent mode unless the page says it is playing media.
@@ -11,14 +12,16 @@ export class Audio {
     this.start(); const c = this.ctx; if (c && c.state !== 'running') c.resume().catch(() => {});
   }
   mute(v) { this.muted = v; try { localStorage.setItem('eots:mute', v ? '1' : '0'); } catch { /* private browsing */ } if (v) this.track?.pause(); else this.unlock(); }
+  tune(on) { this.tuneOff = !on; try { localStorage.setItem('eots:music', on ? '1' : '0'); } catch { /* private browsing */ } if (on) this.unlock(); }
   start() {
     if (this.ctx) return;
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const c = this.ctx = new C(); c.resume?.();
     const out = this.out = c.createDynamicsCompressor(); this.master = c.createGain(); this.master.gain.value = 0; this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 16000;
     // Phone speakers cannot move air below about 200 Hz, so spend the headroom where they can be heard.
-    if (this.phone) { const cut = c.createBiquadFilter(), lift = c.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 130; lift.type = 'highshelf'; lift.frequency.value = 420; lift.gain.value = 7; const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12; this.tone.connect(cut).connect(lift).connect(lim).connect(this.master); } else this.tone.connect(this.master);
-    out.connect(this.tone); this.master.connect(c.destination);
+    const lim = this.mix = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12; lim.connect(this.master);
+    if (this.phone) { const cut = c.createBiquadFilter(), lift = c.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 130; lift.type = 'highshelf'; lift.frequency.value = 420; lift.gain.value = 7; this.tone.connect(cut).connect(lift).connect(lim); } else this.tone.connect(lim);
+    this.duck = c.createGain(); out.connect(this.duck).connect(this.tone); this.master.connect(c.destination);
     const len = c.sampleRate * 3, b = this.noise = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const hiss = (type, f, q, g) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const G = c.createGain(); G.gain.value = g; s.connect(F).connect(G).connect(out); s.start(0, Math.random() * 2); return { F, G }; };
     this.wind = hiss('bandpass', 420, .6, .16); this.rain = hiss('highpass', 3200, .4, .035); this.rumble = hiss('lowpass', 95, .8, .5); this.howl = [hiss('bandpass', 310, 14, 0), hiss('bandpass', 470, 18, 0)];
@@ -27,6 +30,7 @@ export class Audio {
     // Propeller rasp: upper harmonics that beat against each other, which is what makes four turboprops recognisable on a small speaker
     this.rasp = c.createBiquadFilter(); this.rasp.type = 'bandpass'; this.rasp.frequency.value = 720; this.rasp.Q.value = .7; this.raspG = c.createGain(); this.raspG.gain.value = 0; this.rasp.connect(this.raspG).connect(out);
     for (const f of [204.3, 206.1, 273.2, 409.7]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = c.createGain(); g.gain.value = .25; o.connect(g).connect(this.rasp); o.start(); this.eng.push([o, f]); }
+    this.music = new Music(c, lim, this.noise, this.phone);
     this.alarm = c.createOscillator(); this.alarm.type = 'square'; this.alarm.frequency.value = 860; this.alarmG = c.createGain(); this.alarmG.gain.value = 0; this.alarm.connect(this.alarmG).connect(out); this.alarm.start();
   }
   update(s) { // speed01, boost, turn, rain, wind (m/s), eye, hull, engines, live
@@ -35,6 +39,8 @@ export class Audio {
     p(this.wind.F.frequency, 380 + s.speed01 * 620 + W * 350); p(this.wind.G.gain, .15 + s.speed01 * .22 + W * .32 + Math.abs(s.turn) * .09); p(this.rain.G.gain, .008 + s.rain * .075 + (s.surf ?? 0) * .06); p(this.rumble.G.gain, .3 + W * .7 + (s.surf ?? 0) * 1.1);
     this.howl.forEach((h, i) => { p(h.G.gain, W * W * 1.5 * (.6 + .4 * Math.sin(t * (.7 + i * .5)))); p(h.F.frequency, (i ? 470 : 310) * (1 + .22 * Math.sin(t * (.43 + i * .3)) + W * .3)); });
     p(this.tone.frequency, s.eye > .5 ? 2600 : 16000, .8); p(this.master.gain, this.muted ? 0 : s.eye > .5 ? .42 : .8, this.muted ? .04 : .8);
+    // The storm steps back a little so the band can be heard over it
+    p(this.duck.gain, this.tuneOff ? 1 : .68, .5); const M = this.music; M.volume(this.tuneOff || this.muted ? 0 : s.score ?? .8, .35); if (!this.tuneOff && !this.muted && this.ctx.state === 'running') M.update(s.level ?? .3);
     p(this.alarmG.gain, s.hull < 25 && s.live && t % 1.1 < .16 ? .035 : 0, .01);
   }
   hit(type, f0, f1, dur, vol, delay = 0) {

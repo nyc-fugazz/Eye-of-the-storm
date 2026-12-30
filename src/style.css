@@ -74,5 +74,6 @@ dd{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums}
 #acts{display:flex;gap:12px}
 #acts button{padding:12px 20px;border-radius:12px;border:1px solid rgba(255,255,255,.34);background:rgba(8,12,15,.4);font-weight:600}
 #again{background:var(--hot)!important;border-color:var(--hot)!important;color:#140700}
-#sound{position:absolute;top:14px;right:var(--edge);min-height:44px;padding:0 4px;border:0;background:none;color:var(--dim);text-shadow:0 1px 8px #000;z-index:5}
-.playing:not(.over) #sound,body:not(.ready) #sound{display:none}
+#ears{position:absolute;top:14px;right:var(--edge);display:flex;gap:22px;z-index:5}
+#ears button{min-height:44px;padding:0 4px;border:0;background:none;color:var(--dim);text-shadow:0 1px 8px #000}
+.playing:not(.over) #ears,body:not(.ready) #ears{display:none}

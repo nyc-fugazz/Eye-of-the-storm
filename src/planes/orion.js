@@ -4,13 +4,13 @@ export default {
   name: 'Storm research turboprop',
   cruise: 98,          // m/s
   boost: 172,
-  maxBank: 1.02,       // rad
-  maxClimb: 0.44,
-  maxDive: 0.38,
-  rollTime: 0.42,      // seconds to settle; lower is twitchier
-  levelTime: 0.62,
-  pitchTime: 0.5,
-  turnGain: 2.3,       // 1 = real physics, higher turns tighter
+  maxBank: 1.08,       // rad
+  maxClimb: 0.5,
+  maxDive: 0.42,
+  rollTime: 0.3,      // seconds to settle; lower is twitchier
+  levelTime: 0.42,
+  pitchTime: 0.34,
+  turnRate: 0.72,      // rad/s at full bank and cruise speed
   clearance: 45,       // m kept above rooftops
   guardClimb: 42,      // m/s
   guardPitch: 0.62,

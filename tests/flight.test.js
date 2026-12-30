@@ -44,6 +44,10 @@ test('deliberately aiming at the tallest towers never touches a building', () =>
   }
 });
 
+test('a half stick turns the plane right round in under ten seconds, and boosting costs little', () => {
+  for (const [boost, most] of [[false, 9], [true, 11]]) { const f = new Flight(plane, { ...nyc.area, limits: [-1e6, 1e6, -1e6, 1e6] }, { near: () => 0, close: () => 0 }); f.y = 300; let t = 0; while (f.heading < Math.PI && t < 60) { f.step(1 / 60, { x: .5, y: 0, boost }); t += 1 / 60; } assert.ok(t < most, `boost ${boost}: ${t.toFixed(1)} s`); }
+});
+
 test('letting go levels the plane out within 1.5 s', () => {
   const f = new Flight(plane, nyc.area, safety);
   for (let i = 0; i < 90; i++) f.step(1 / 60, { x: 1, y: .6, boost: false });

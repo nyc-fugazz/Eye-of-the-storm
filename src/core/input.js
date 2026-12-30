@@ -2,7 +2,7 @@
 export class Input {
   constructor(stage, ui) {
     Object.assign(this, { x: 0, y: 0, boost: false, stage, ui, id: null, keys: new Set(), mouse: null, boostIds: new Set() });
-    const R = this.R = 62;
+    const R = this.R = 50;
     const at = (e) => (stage.rotated ? [e.clientY, window.innerWidth - e.clientX] : [e.clientX, e.clientY]);
     const el = stage.el;
     el.addEventListener('pointerdown', (e) => {
@@ -40,7 +40,7 @@ export class Input {
     const k = (...c) => (c.some((v) => this.keys.has(v)) ? 1 : 0), dead = (v, d) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
     let x = 0, y = 0;
     if (this.id !== null) {
-      x = dead((this.px - this.ox) / this.R, .06); y = dead(-(this.py - this.oy) / this.R, .1);
+      x = dead((this.px - this.ox) / this.R, .04); y = dead(-(this.py - this.oy) / this.R, .08);
       this.ui.stick(this.ox, this.oy, this.px - this.ox, this.py - this.oy, true);
     } else if (this.usingKeys) {
       x = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'); y = k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS');

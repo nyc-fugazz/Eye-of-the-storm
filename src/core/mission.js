@@ -16,7 +16,7 @@ export class Mission {
   say(key, text, hold = 5) { if (this.said.has(key) || this.t < this.talkT || this.phase === 'done' || this.phase === 'lost') return; this.said.add(key); this.talkT = this.t + hold * .8; this.ui.radio(text, hold); this.audio.squelch(); }
   /** Flying worth noticing. */
   style(text, pts) { if (this.phase === 'done' || this.phase === 'lost') return; this.bonus += pts; this.ui.style(text); this.audio.chime(Math.min(6, this.bonus / 12)); }
-  finish(won) { if (this.phase === 'done' || this.phase === 'lost') return; this.phase = won ? 'done' : 'over'; this.won = won; this.result(won); if (!won) this.phase = 'done'; }
+  finish(won) { if (this.phase === 'done' || this.phase === 'lost') return; this.phase = won ? 'done' : 'over'; this.won = won; this.audio.music?.sting(won); this.result(won); if (!won) this.phase = 'done'; }
   result(won) {
     const job = Math.min(1, this.job.score(this)), parts = [job * 70, won ? this.hull * .2 : 0, Math.min(10, this.bonus / 8)].map(Math.round), pts = parts[0] + parts[1] + parts[2], grade = !won ? 'D' : pts >= 90 ? 'S' : pts >= 78 ? 'A' : pts >= 62 ? 'B' : 'C';
     this.ui.debrief(this, won, pts, grade, parts);
@@ -32,7 +32,8 @@ export class Mission {
     const gust = Math.sin(t * 1.9) * .5 + Math.sin(t * 3.7 + 1) * .3 + Math.sin(t * 7.3 + 2) * .2;
     // Ice loads up the wings; a burst of power shakes it off
     if (playing && this.phase !== 'drop') { const was = this.ice, b = this.flight.boost; this.ice = Math.min(1, Math.max(0, this.ice + dt * ((W.ice ?? 0) / 52 * (1 - b) - b / 2.4))); if (was > .45 && this.ice <= .45 && b > .5) { this.audio.glass(300); for (let i = 0; i < 9; i++) fx.puff({ x: f.x + (R() - .5) * 26, y: f.y + 1, z: f.z + (R() - .5) * 8 }, { x: 0, y: -4, z: 0 }, 2 + R() * 3, .9, [.95, 1, 1.05]); } if (this.ice > .72) this.hurt((this.ice - .7) * dt * 3.4, false); }
-    const push = storm.push ?? .3; this.air.wx = W.wx * push; this.air.wz = W.wz * push; this.air.wy = gust * 8 * W.turb + (W.up ?? 0) - this.ice * 5;
+    const push = (storm.push ?? .3) * .7; this.air.wx = W.wx * push; this.air.wz = W.wz * push; this.air.wy = gust * 6 * W.turb + (W.up ?? 0) - this.ice * 4;
+    { const q = playing && (this.phase === 'in' || this.phase === 'out') ? this.job.target(this) : null; this.air.aim = q && q.dist > 250 ? Math.atan2(Math.sin(Math.atan2(q.x - f.x, -(q.z - f.z)) - f.heading), Math.cos(Math.atan2(q.x - f.x, -(q.z - f.z)) - f.heading)) : 0; }
     this.near += (clamp(W.damage * 1.1 - .05, 0, 1) - this.near) * (1 - Math.exp(-dt));
 
     // Citywide state: damage, blackout and surge all build over the run.
