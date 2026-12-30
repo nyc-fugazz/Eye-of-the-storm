@@ -14,6 +14,9 @@ const SCENES = {
   tornado: {
 first: { m: 'intercept', rel: [3000, 2.7], y: 230, t: 20 }, river: { m: 'intercept', rel: [1300, 2.5], y: 130, t: 70, n: 60 }, close: { m: 'intercept', rel: [900, 1.9], y: 150, t: 118, n: 50 }, midtown: { m: 'core', rel: [1500, 3.7], y: 420, t: 118, n: 40 }, scar: { m: 'core', rel: [1250, 4.0], y: 440, t: 175, n: 40 }, landfall: { m: 'core', rel: [900, 3.3], y: 400, t: 158, n: 40 }, foot: { m: 'intercept', rel: [650, 2.2], y: 80, t: 120, n: 34 }, ahead: { m: 'intercept', rel: [1600, .1], y: 110, t: 150, n: 40 },
   },
+  blizzard: {
+    river: { m: 'core', x: -550, y: 190, z: 4600, h: .08, t: 20 }, white: { m: 'core', x: 200, y: 260, z: 900, h: .15, t: 60, js: 'g.mission.ice=.85; g.boltAt=1' }, heli: { m: 'escort', x: 1000, y: 180, z: -2300, h: 2.98, t: 60, n: 60, js: 'const h=g.mission.h; h.x=1060; h.z=-2180; h.y=186; h.a=2.98; h.vz=88; h.vx=14; g.mission.got=true' }, midtown: { m: 'core', x: 1500, y: 430, z: 3300, h: .15, t: 40 }, pad: { m: 'escort', x: -900, y: 150, z: 5700, h: 2.9, t: 180, n: 60, js: 'const h=g.mission.h; h.x=-900; h.z=5850; h.y=150; h.a=2.9; h.vz=85; h.vx=20; g.mission.got=true' }, ice: { m: 'mayday', x: -1150, y: 60, z: 5600, h: .1, t: 30 },
+  },
 };
 export { SCENES };
 const storms = plain[0] ? [plain[0]] : Object.keys(SCENES), only = plain[1]?.split(',');

@@ -19,7 +19,7 @@ export function buildPrecip(env, quality) {
       vertexShader: /* glsl */`uniform vec3 uCam,uOff,uRel; uniform float uPx,uAmt,uKind; attribute vec4 aSeed; varying float vA; varying vec2 vQ; varying vec3 vD;
         const float B=${box.toFixed(1)};
         void main(){
-          float snow=step(.5,uKind), wide=${width}*mix(1.,snow>1.5?1.:${box > 60 ? '4.5' : '5.6'},snow);
+          float snow=step(.5,uKind), wide=${width}*mix(1.,snow>1.5?1.:${box > 60 ? '2.5' : '3.0'},snow);
           vec3 p=mod(aSeed.xyz*B+uOff+snow*vec3(sin(aSeed.w*50.+uOff.y*.4),0.,cos(aSeed.w*70.+uOff.y*.3))*.7,B)-B*.5; vec3 st=uRel*mix(.009+.008*aSeed.w*aSeed.w,.0042,snow); float L=length(st);
           vec3 a=p-st*.5, q=a+st*position.y; vec3 side=normalize(cross(st,q)+1e-5); float d=length(q);
           float w=max(wide*(.6+.8*aSeed.w),.5*d/uPx); q+=side*w*position.x;

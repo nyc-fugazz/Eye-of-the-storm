@@ -25,7 +25,7 @@ export function createUI(storms, missionsFor, on) {
     hud(f, m, perf) {
       $('#alt').textContent = Math.round(f.y * 3.281 / 10) * 10; $('#spd').textContent = Math.round(f.speed * 1.944); $('#wind').textContent = Math.round(m.W.wind * 2.237); $('#fps').textContent = perf;
       const h = $('#hull'); h.style.setProperty('--h', m.hull / 100); h.classList.toggle('low', m.hull < 35); $('#hullv').textContent = Math.ceil(m.hull);
-      $('#note').textContent = f.turnBack ? 'Edge of the storm: turning back' : f.guard > .6 ? 'City guard: climbing clear' : '';
+      $('#note').textContent = f.turnBack ? 'Edge of the storm: turning back' : f.guard > .6 ? 'City guard: climbing clear' : m.ice > .6 ? 'Icing up. Boost to break it off' : '';
       const q = m.phase === 'in' || m.phase === 'out' ? m.job.meter(m) : null, e = $('#meter'); e.classList.toggle('on', !!q); if (q) { $('#mtext').textContent = q.clock === undefined ? q.text : `${q.text}, ${Math.floor(q.clock / 60)}:${String(q.clock % 60).padStart(2, '0')} left`; e.style.setProperty('--m', q.v); e.classList.toggle('hot', q.hot); }
     },
     debrief(m, won, pts, grade) {

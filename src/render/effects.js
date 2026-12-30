@@ -97,6 +97,7 @@ export function buildEffects(env, quality, worldTex, res) {
   const off = uOff.value;
   return {
     group, burst, puff, probe, chute, uArc, uArcC, orbit, lights, light, drop, drops,
+    solid: (c, rough, e) => { const m = hideFar(lm(c, e)); m.roughness = rough; return m; },
     reset() { for (const d of drops) { d.on = false; d.g.visible = false; } ln = 0; },
     /** Moves drops and sends this frame's lights to the GPU. Call after the mission has run. */
     settle(dt, t, sea, core) {

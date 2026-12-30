@@ -6,7 +6,8 @@ const R = Math.random, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.ler
 export class Mission {
   constructor(ctx) { Object.assign(this, ctx); this.air = { wx: 0, wz: 0, wy: 0 }; this.W = {}; this.reset(this.storm, this.job); }
   reset(storm, job) {
-    Object.assign(this, { storm, job, closeT: -1, won: false, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, surf: 0, bonus: 0, skim: 0, skims: 0, wallT: 0, wallB: 0, ownBore: false, talkT: 0, trail: [], offset: storm.jobs?.[job.id]?.offset ?? 0, core: storm.core });
+    this.job?.end?.(this);
+    Object.assign(this, { storm, job, closeT: -1, won: false, t: 0, phase: 'in', hull: 100, engines: [1, 1, 1, 1], said: new Set(), peakWind: 0, minP: 1013, near: 0, arcT: 2, arcLife: 9, burstT: 1, hitT: 0, zap: 0, jolt: 0, hurtFlash: 0, dropT: 0, lostT: 0, smokeT: 0, sprayT: 0, lastEye: 0, surf: 0, bonus: 0, skim: 0, skims: 0, wallT: 0, wallB: 0, ownBore: false, talkT: 0, ice: 0, trail: [], offset: storm.jobs?.[job.id]?.offset ?? 0, core: storm.core });
     this.fx.probe.visible = false; this.fx.reset(); storm.reset?.();
     const e = this.env; e.uBore.value.set(storm.bore ? storm.bore.z : 9e4, storm.bore ? storm.bore.height : 0, 85, storm.bore ? 1.1 : 0);
     return job.start(this) ?? null;
@@ -29,7 +30,9 @@ export class Mission {
     // A moving storm leaves a scar: the last ten waypoints of where it has been
     if (storm.trail) this.scar();
     const gust = Math.sin(t * 1.9) * .5 + Math.sin(t * 3.7 + 1) * .3 + Math.sin(t * 7.3 + 2) * .2;
-    const push = storm.push ?? .3; this.air.wx = W.wx * push; this.air.wz = W.wz * push; this.air.wy = gust * 8 * W.turb + (W.up ?? 0);
+    // Ice loads up the wings; a burst of power shakes it off
+    if (playing && this.phase !== 'drop') { const was = this.ice, b = this.flight.boost; this.ice = Math.min(1, Math.max(0, this.ice + dt * ((W.ice ?? 0) / 52 * (1 - b) - b / 2.4))); if (was > .45 && this.ice <= .45 && b > .5) { this.audio.glass(300); for (let i = 0; i < 9; i++) fx.puff({ x: f.x + (R() - .5) * 26, y: f.y + 1, z: f.z + (R() - .5) * 8 }, { x: 0, y: -4, z: 0 }, 2 + R() * 3, .9, [.95, 1, 1.05]); } if (this.ice > .72) this.hurt((this.ice - .7) * dt * 3.4, false); }
+    const push = storm.push ?? .3; this.air.wx = W.wx * push; this.air.wz = W.wz * push; this.air.wy = gust * 8 * W.turb + (W.up ?? 0) - this.ice * 5;
     this.near += (clamp(W.damage * 1.1 - .05, 0, 1) - this.near) * (1 - Math.exp(-dt));
 
     // Citywide state: damage, blackout and surge all build over the run.
@@ -43,7 +46,7 @@ export class Mission {
     if (!playing) return;
     this.script(dt); this.wear(dt); this.wreck(dt);
     this.jolt *= Math.exp(-dt * 2.6); this.hurtFlash *= Math.exp(-dt * 1.8); this.zap *= Math.exp(-dt * 7);
-    f.hurt = 1 - this.hull / 100; const [a, b, c, d] = this.engines; f.pull = ((a + b) - (c + d)) * .07 * (this.phase === 'lost' ? 0 : 1);
+    f.hurt = Math.min(1.4, 1 - this.hull / 100 + this.ice * .7); const [a, b, c, d] = this.engines; f.pull = ((a + b) - (c + d)) * .07 * (this.phase === 'lost' ? 0 : 1);
   }
   script(dt) {
     const { W, t, flight: f } = this;

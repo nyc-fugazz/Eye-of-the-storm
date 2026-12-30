@@ -51,6 +51,12 @@ export function buildWater(env, shared, quality) {
         float near=smoothstep(46.,4.,shoreDist(p))*(1.-flood)*smoothstep(.5,3.,uWave.x)*(.35+.65*b.b);
         float foamA=clamp(max(cap*.8,brk)+wash+near*.7,0.,1.)*(1.-flood*.75);
         vec3 foam=vec3(.75,.8,.82)*(uCloudLight*1.5+uSunCol*uClear*.35+flashOn(vP,vec3(0.,1.,0.)))*(.35+1.1*texture2D(uNoise2,mat2(.8,.6,-.6,.8)*wp/mix(331.,71.,f2)).a*(.5+mix(.5,texture2D(uNoise2,wp/43.).a,f1)));
+        if(uSnow>.01){ // pack ice: plates with dark leads between them, drifting with the wind
+          // Two sizes of floe, the small ones packed into the gaps between the big ones, both bent out of regular shape.
+          vec2 ip=p+uScroll*.05+(texture2D(uNoise2,p/190.).ab-.5)*34.+(texture2D(uNoise2,p/61.).ab-.5)*11.; float pack=smoothstep(.24,.60,far.a*.75+a.b*.38), ice=0., shade=0.;
+          for(int L=0;L<2;L++){ float sz=L==0?17.:58.; vec2 q=ip/sz+float(L)*7.3, g=floor(q), fq=q-g, id=g; float d1=9., d2=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y), h=vec2(hash21(g+o),hash21(g+o+37.)); float v=length(o+h-fq); if(v<d1){ d2=d1; d1=v; id=g+o; } else d2=min(d2,v); }
+            float r=hash21(id+5.+float(L)*11.), aa=d/(sz*420.)+.02, k=smoothstep(.04,.06+aa,(d2-d1)-.06-.14*c.b*(L==0?1.:.4)-.25*r*r)*step(L==0?.12:.58,r); k=mix(k,L==0?.62:.3,smoothstep(sz*26.,sz*110.,d)); float rim=1.-.35*smoothstep(.30,.08,d2-d1); shade=mix(shade,(.42+.5*r)*rim,k); ice=max(ice,k); }
+          ice*=pack*uSnow; vec3 ic=mix(vec3(.30,.36,.42),vec3(.70,.74,.79),shade)*(.62+.6*b.a*(.5+c.a))*(uCloudLight*1.5+uHazeCold*.6+flashOn(vP,vec3(0.,1.,0.))*1.1)+refl*.05; col=mix(col,ic,ice); foamA*=1.-ice; }
         col=mix(col,foam,foamA);
         col+=flashOn(vP,N)*(vec3(.02,.03,.03)+fr*.12);
         for(int i=0;i<2;i++){ vec3 L=normalize(uFlash[i].xyz-vP), H=normalize(L+V); col+=uFlashCol[i]*uFlash[i].w*pow(max(dot(N,H),0.),140.)*.22; }

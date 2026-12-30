@@ -73,8 +73,8 @@ export class Pipeline {
       void main(){ vec3 s=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) s+=texture2D(uTex,vUv+vec2(x,y)*uPx).rgb*(2.-abs(float(x)))*(2.-abs(float(y)))/16.; gl_FragColor=vec4(s*1.15+texture2D(uAdd,vUv).rgb,1.); }`);
     this.mCopy = pass({ uTex: { value: null } }, 'varying vec2 vUv; uniform sampler2D uTex; void main(){ gl_FragColor=min(texture2D(uTex,vUv),vec4(20.)); }');
 
-    this.mFinal = pass({ uTex: { value: this.hdr.texture }, uBloom: { value: this.up[0].texture }, uTime: env.uTime, uAspect: { value: 2 }, uWet: { value: 1 }, uSpeed: { value: 0 }, uFade: { value: 0 }, uExpo: { value: 1 }, uCrack: { value: 0 }, uHurt: { value: 0 }, uStatic: { value: 0 }, uKind: { value: 0 } }, /* glsl */`
-      varying vec2 vUv; uniform sampler2D uTex,uBloom; uniform float uTime,uAspect,uWet,uSpeed,uFade,uExpo,uCrack,uHurt,uStatic,uKind;
+    this.mFinal = pass({ uTex: { value: this.hdr.texture }, uBloom: { value: this.up[0].texture }, uTime: env.uTime, uAspect: { value: 2 }, uWet: { value: 1 }, uSpeed: { value: 0 }, uFade: { value: 0 }, uExpo: { value: 1 }, uCrack: { value: 0 }, uHurt: { value: 0 }, uStatic: { value: 0 }, uKind: { value: 0 }, uFrost: { value: 0 }, uNoise2: env.uNoise2 }, /* glsl */`
+      varying vec2 vUv; uniform sampler2D uTex,uBloom,uNoise2; uniform float uFrost; uniform float uTime,uAspect,uWet,uSpeed,uFade,uExpo,uCrack,uHurt,uStatic,uKind;
       vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
       float R0(int i){ return .36; }
       // Rain on the camera glass: beads that land, sit, then blow outward.
@@ -91,11 +91,12 @@ export class Pipeline {
         // camera glass cracks once the airframe is badly hurt
         float ck=0.; if(uCrack>.01){ for(int i=0;i<3;i++){ vec2 o=vec2(i==0?.62:i==1?-.7:.15,i==0?.3:i==1?-.25:.46), q=p-o; float r=length(q), a=atan(q.y,q.x), n=7.+float(i)*2.; float w=abs(fract(a/6.2832*n+.045*abs(fract(r*4.7+float(i)*.37)-.5)*4.+.02*abs(fract(r*17.)-.5)*4.)-.5)*r; w*=1.+4.*step(.62,fract(floor(a/6.2832*n)*.618+float(i)*.3))*step(R0(i)*.4,r); float R=clamp(uCrack*3.-float(i),0.,1.)*.36; ck+=smoothstep(.0024,.0004,w)*.8*smoothstep(R,R*.4,r)*smoothstep(0.,.02,r); ck+=smoothstep(.0022,.0,abs(r-R*(.2+.12*fract(floor(a/6.2832*n)*.37))))*step(.01,R)*.5; } off+=vec2(.006)*ck; }
         if(uStatic>.0){ off.x+=(h3(vec2(floor(vUv.y*90.),floor(uTime*24.))).x-.5)*.09*uStatic*uStatic; }
+        float fz=0.; if(uFrost>.01){ float n1=texture2D(uNoise2,p*.9).a, n2=texture2D(uNoise2,p*3.7+.3).a, n3=texture2D(uNoise2,mat2(.6,.8,-.8,.6)*p*11.).b; float e=max(abs(c.x)*1.9,abs(c.y)*1.75)+(n1-.5)*.42+(n2-.5)*.22; fz=smoothstep(1.24-uFrost*.62,1.36-uFrost*.42,e)*(.45+.75*n3); off+=(vec2(n2,n3)-.5)*.03*fz; }
         vec2 uv=clamp(vUv+off,.001,.999); vec2 ca=c*r2*(.0014+.002*uSpeed);
         vec3 col=vec3(texture2D(uTex,uv+ca).r,texture2D(uTex,uv).g,texture2D(uTex,uv-ca).b);
         if(uSpeed>.02){ vec3 s=vec3(0.); float jt=h3(gl_FragCoord.xy+fract(uTime)*37.).y; for(int i=0;i<7;i++) s+=texture2D(uTex,uv-c*(float(i)+jt)*.0055*uSpeed*smoothstep(.05,.5,r2)).rgb; col=mix(col,s/7.,.8*smoothstep(.05,.3,r2)); }
         col+=texture2D(uBloom,uv).rgb*.16; col*=1.+b.z*.12;
-        col+=ck*vec3(.16,.18,.2); col*=1.62*uExpo; col*=1.-.42*smoothstep(.12,1.15,r2);
+        col+=ck*vec3(.16,.18,.2); col=mix(col,col*.55+vec3(.17,.2,.245)*(.5+dot(texture2D(uBloom,uv).rgb,vec3(.5))),min(fz,.85)); col*=1.62*uExpo; col*=1.-.42*smoothstep(.12,1.15,r2);
         col=aces(col); float l=dot(col,vec3(.2126,.7152,.0722));
         col=mix(vec3(l),col,1.06); col=mix(col,col*vec3(.94,1.0,1.06),1.-smoothstep(0.,.5,l));
         col=mix(col,vec3(l*.55+.02,l*.2,l*.16),uHurt*smoothstep(.08,.6,r2)); col=pow(col,vec3(1./2.2)); if(uStatic>0.) col=mix(col,vec3(h3(floor(gl_FragCoord.xy/2.)+fract(uTime)*71.).x*.5),uStatic*.8); col+=(h3(gl_FragCoord.xy+fract(uTime)*91.).x-.5)*.022;

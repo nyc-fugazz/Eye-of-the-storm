@@ -5,10 +5,12 @@
 //   target(m)        { x, y, z, label, dist } for the on-screen marker, or null
 //   meter(m)         { text, v 0..1, hot } for the bar at the top, or null
 //   score(m)         0..1, how well the job itself went
+//   end(m)           optional tidy-up when the flight is over or replaced
 //   stats(m), debrief(m, won)   what the debrief says
 import core from './core.js';
 import surge from './surge.js';
 import mayday from './mayday.js';
 import intercept from './intercept.js';
-export const MISSIONS = [intercept, core, surge, mayday];
+import escort from './escort.js';
+export const MISSIONS = [intercept, escort, core, surge, mayday];
 export const missionsFor = (storm) => MISSIONS.filter((j) => j.fits(storm));

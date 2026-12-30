@@ -21,6 +21,7 @@ export default {
     if (m.phase === 'in') return { x: c.x, y: Math.max(f.y, 150), z: c.z, label: storm.coreName ?? 'Core', dist: W.core - storm.coreRadius };
     const a = Math.atan2(f.x - c.x, -(f.z - c.z)); return { x: c.x + Math.sin(a) * storm.escapeRadius, y: f.y, z: c.z - Math.cos(a) * storm.escapeRadius, label: 'Clear air', dist: storm.escapeRadius - W.core };
   },
+  bot(m) { const q = this.target(m); return { ...q, boost: m.ice > .6 }; },
   meter: () => null,
   score: (m) => (m.said.has('probe') ? .55 : 0) + (m.phase === 'done' ? .45 : 0),
   stats: (m) => [['Lowest pressure', `${Math.round(m.minP)} mb`]],
