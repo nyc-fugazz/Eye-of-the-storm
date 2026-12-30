@@ -63,6 +63,7 @@ Six storms and ten mission types, playable on phone and laptop. PROGRESS.md has 
 |---|---|
 | Turn rate is set by the thumb, not by textbook bank physics. Half stick now turns round in about 8 seconds, was 35 | Owner found it hard to turn. Partial stick was barely turning at all, and boosting made it worse |
 | Light aim help toward the target, only while steering | Easier without playing itself. The bot that sits still wins no scored mission |
+| Strike hunter puts strikes well off to the side; Intercept needs two pods, not one | Both could be won now and then by flying straight ahead |
 | Difficulty comes from weather, flying objects and clocks, not from the controls | Owner wants it easier to fly but still challenging |
 | Music is written in code, one key, tempo and tune per storm, with layers that follow the danger | No licences, no downloads, and it reacts to play. Own on/off button |
 | Water: sharp wind waves, whitecaps and foam webs on top of the swell | Smooth swell alone looked like plastic |

@@ -8,8 +8,9 @@ export default {
   step(m, dt) {
     const f = m.flight; m.left -= dt; m.say('h1', 'Our sensors see charge building before each strike. Blue glow. Get next to it and stay there.');
     if (!m.q && (m.gapT -= dt) < 0) {
-      // Pick somewhere reachable: ahead, off to one side, pulled toward open water
-      const a = f.heading + (R() < .5 ? -1 : 1) * (.25 + R() * .5), r = 950 + R() * 450; let x = f.x + Math.sin(a) * r, z = f.z - Math.cos(a) * r; const lx = m.lane(z); if (m.sea.shore(x, z) < 60) x += (lx - x) * .75; if (z < -5200 || z > 9300) z = f.z + (z < 0 ? 1 : -1) * 900;
+      // Pick somewhere reachable: ahead but far enough to one side that flying straight never gets a reading, pulled toward open water
+      const a = f.heading + (R() < .5 ? -1 : 1) * (.5 + R() * .5), r = 950 + R() * 450; let x = f.x + Math.sin(a) * r, z = f.z - Math.cos(a) * r; const lx = m.lane(z); if (m.sea.shore(x, z) < 60) x += (lx - x) * .75; if (z < -5200 || z > 9300) z = f.z + (z < 0 ? 1 : -1) * 900;
+      const c = Math.cos(f.heading), s = Math.sin(f.heading), off = (x - f.x) * c + (z - f.z) * s, side = Math.sign(off) || 1; if (Math.abs(off) < 480) { x += c * (480 - Math.abs(off)) * side; z += s * (480 - Math.abs(off)) * side; }
       m.q = { x, z, t: 0, life: 9.5 + r / 420, y: 640 };
     }
     const q = m.q; if (q) {

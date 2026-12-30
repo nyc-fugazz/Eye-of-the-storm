@@ -18,12 +18,12 @@ export default {
       p.best = Math.min(p.best, r);
     }
     if (m.t > 140) m.say('i2', 'It makes landfall in Midtown in about a minute. We need that data now.');
-    if (m.caught >= NEED || m.t > LIMIT) m.finish(m.caught > 0);
+    if (m.caught >= NEED || m.t > LIMIT) m.finish(m.caught >= 2); // one can go in by luck
   },
   target(m) { const q = this.zone(m); if (m.wait > 0 || !m.left) return { x: m.core.x, y: 200, z: m.core.z, label: 'Tornado', dist: Math.hypot(m.core.x - m.flight.x, m.core.z - m.flight.z) }; return { x: q.x, y: 20, z: q.z, label: 'Drop zone', dist: Math.hypot(q.x - m.flight.x, q.z - m.flight.z) }; },
   bot(m) { const q = this.zone(m), f = m.flight, d = Math.hypot(q.x - f.x, q.z - f.z); if (m.wait > 0) { const a = m.storm.track(m.t + 60, {}); return { x: a.x, y: 0, z: a.z, alt: 120 }; } return { x: q.x, y: 0, z: q.z, alt: 100, boost: d > 1500 }; },
   meter: (m) => ({ text: `${m.caught} of ${NEED} pods in`, v: Math.max(0, 1 - m.t / LIMIT), hot: m.t < LIMIT - 50, clock: Math.max(0, Math.ceil(LIMIT - m.t)) }),
   score: (m) => Math.min(1, m.caught / NEED * .85 + (m.caught >= NEED ? .15 * Math.min(1, (LIMIT - m.t) / 70) : 0)),
   stats: (m) => [['Pods in the funnel', `${m.caught} of ${NEED}`]],
-  debrief: (m, won) => won ? (m.caught >= NEED ? 'Nobody has ever seen inside one like that. The warning went out nine minutes early.' : 'Some data is better than none. Get further ahead next time and drop in the middle of the zone.') : 'Nothing went up the funnel. Get in front of it, low, and fly through the drop zone.',
+  debrief: (m, won) => won ? (m.caught >= NEED ? 'Nobody has ever seen inside one like that. The warning went out nine minutes early.' : 'Some data is better than none. Get further ahead next time and drop in the middle of the zone.') : m.caught ? 'One pod is not enough to go on. Get in front of it again, low, and drop in the middle of the zone.' : 'Nothing went up the funnel. Get in front of it, low, and fly through the drop zone.',
 };

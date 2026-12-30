@@ -44,7 +44,7 @@ World frame: metres, +x east, +z south, y up, origin mid-Hudson off W 44th St. W
 
 ## Commands
 - `npm install`, `npm run dev`, `npm test`, `npm run build`
-- `node tools/review.mjs [storm] [scenes] [--laptop|--phone] [--quick]`: screenshots (`--quick` is small and fast, for work in progress). `node tools/playtest.mjs [storm] [mission]`: a bot flies every mission to the end, well and then idle (a storm list like `dust,tornado` works; several can share one preview server). `node tools/touchtest.mjs <dir>`: menus and steering by emulated touch. All three need `npm run build` first.
+- `node tools/review.mjs [storm] [scenes] [--laptop|--phone] [--quick]`: screenshots (`--quick` is small and fast, for work in progress). `node tools/playtest.mjs [storm] [mission]`: a bot flies every mission to the end, well and then idle (a storm list like `dust,tornado` works; several can share one preview server). `node tools/odds.mjs`: win rates over many flights; run it after any change to damage or scoring. `node tools/touchtest.mjs <dir>`: menus and steering by emulated touch. All three need `npm run build` first.
 - `npm run deploy` runs the flight tests and the touch test and publishes nothing if either fails. Commit first, so the published label matches.
 - URL switches: `?q=ultra` or `?q=mobile` forces a tier; `?manual` exposes `window.game` and stops the loop, for screenshots.
 - Look at screenshots of any visual change before publishing. Headless Chromium renders in software, so it proves looks and logic, never frame rate. Frame rate comes from the readout at the bottom left on the owner's phone.
