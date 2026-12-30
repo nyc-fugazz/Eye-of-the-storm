@@ -1,5 +1,5 @@
 // Renders fixed test scenes in a laptop and an iPhone landscape viewport, saves JPEGs, a contact sheet and frame times.
-// Usage: node tools/review.mjs [storm] [scene,scene] [--laptop|--phone] [--scratch dir]
+// Usage: node tools/review.mjs [storm] [scene,scene] [--laptop|--phone] [--quick] [--scratch dir]
 // Frame times here come from a software renderer. They only compare one build with another; they are not device frame rates.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright');
@@ -32,7 +32,7 @@ export { SCENES };
 const storms = plain[0] ? [plain[0]] : Object.keys(SCENES), only = plain[1]?.split(',');
 const out = scratch ?? `reviews/${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`; mkdirSync(out, { recursive: true });
 const srv = spawn('npx', ['vite', 'preview', '--port', '4199', '--strictPort'], { stdio: 'ignore', detached: true }); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 300)); if (await fetch('http://localhost:4199/').then((r) => r.ok, () => false)) break; }
-const views = [['laptop', { viewport: { width: 1280, height: 720 } }, 'ultra'], ['phone', (({ defaultBrowserType, ...d }) => ({ ...d, deviceScaleFactor: 1, viewport: { width: 852, height: 393 } }))(devices['iPhone 15 Pro landscape']), 'mobile']].filter(([n]) => (flag('--laptop') ? n === 'laptop' : flag('--phone') ? n === 'phone' : true));
+const views = [['laptop', { viewport: flag('--quick') ? { width: 960, height: 540 } : { width: 1280, height: 720 } }, 'ultra'], ['phone', (({ defaultBrowserType, ...d }) => ({ ...d, deviceScaleFactor: 1, viewport: { width: 852, height: 393 } }))(devices['iPhone 15 Pro landscape']), 'mobile']].filter(([n]) => (flag('--laptop') ? n === 'laptop' : flag('--phone') ? n === 'phone' : true));
 const report = {}, shots = []; let failed = false;
 const jobs = []; for (const storm of storms) for (const [n, v, q] of views) for (const [name, s] of Object.entries(SCENES[storm])) if (!only || only.includes(name)) jobs.push({ storm, n, v, q, name, s });
 async function worker() {
@@ -42,12 +42,12 @@ async function worker() {
     p.on('console', (m) => { if (m.type() === 'error') { const t = m.text(), l = t.split('\n').filter((x) => /^(ERROR|>)/.test(x)).slice(0, 5).join('\n'); errs.add((l || t).slice(0, 700)); } }); p.on('pageerror', (e) => errs.add(e.message + (e.stack ?? '').slice(0, 300)));
     try {
       await p.goto(`http://localhost:4199/?manual&q=${j.q}&storm=${j.storm}`); await p.waitForFunction('window.gameReady', null, { timeout: 90000 });
-      const r = await p.evaluate(({ storm, s }) => {
+      const r = await p.evaluate(({ storm, s, keep }) => {
         const g = window.game; g.quality.ratio = 1; dispatchEvent(new Event('resize')); g.begin(storm, s.m); g.bolts.next = 1e9; g.boltAt = 0; if (s.rel) { const w = {}, st = g.mission.storm, q = {}; for (let i = 0; i <= 60; i++) { g.mission.t = s.t * i / 60; st.tick(9, g.mission.t, g.mission); g.mission.scar?.(); } const [d, a] = s.rel; Object.assign(g.flight, { x: st.core.x + Math.sin(a) * d, z: st.core.z - Math.cos(a) * d, y: s.y, heading: a + Math.PI }); } if (s.x !== undefined) Object.assign(g.flight, { x: s.x, y: s.y, z: s.z, heading: s.h }); g.mission.t = s.t; g.mission.near = .7;
-        new Function('g', s.js ?? '')(g); g.cut(); new Function('g', s.after ?? '')(g); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } g.dry = i < n - 20; const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
+        new Function('g', s.js ?? '')(g); g.cut(); new Function('g', s.after ?? '')(g); const n = s.n ?? 24, T = []; for (let i = 0; i < n; i++) { if (g.boltAt && i === n - 3) { const k = g.camera.matrixWorld.elements; g.bolts.strike(g.camera.position, { x: -k[8], y: 0, z: -k[10] }, g.boltAt === 1 ? 'bolt' : 'landmark'); } g.dry = i < n - keep; const a = performance.now(); g.frame(1 / 30); T.push(performance.now() - a); }
         g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null); const px = new Uint8Array(4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); T.push(0); const a = performance.now(); g.frame(1e-4); g.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); g.pipe.mFinal.uniforms.uFade.value = 1; g.pipe.blit(g.pipe.mFinal, null);
         return { softwareMsPerFrame: Math.round(performance.now() - a), calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles, hull: +g.mission.hull.toFixed(0), y: Math.round(g.flight.y), phase: g.mission.phase };
-      }, j);
+      }, { ...j, keep: flag('--quick') ? 8 : 20 });
       await p.addStyleTag({ content: '#start{display:none!important}#hud{opacity:1!important;transition:none!important}#boost{display:' + (j.n === 'phone' ? 'grid' : 'none') + '!important}' }); await p.waitForTimeout(400);
       const f = `${j.storm}-${j.name}-${j.n}.jpg`; await p.screenshot({ path: `${out}/${f}`, type: 'jpeg', quality: 80 }); shots.push(f); report[f] = r; console.log(f, JSON.stringify(r));
     } catch (e) { errs.add(String(e).slice(0, 400)); }
