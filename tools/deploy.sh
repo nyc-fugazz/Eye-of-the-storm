@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Tests, builds, and publishes dist/ to the gh-pages branch that GitHub Pages serves.
-node tools/touchtest.mjs "$(mktemp -d)"   # menus, steering and boost with emulated iPhone touches; stops the deploy if any fail
 set -euo pipefail
 cd "$(dirname "$0")/.."
-npm test && npm run build
+npm test
+npm run build
+node tools/touchtest.mjs "$(mktemp -d)"   # menus, steering and boost with emulated iPhone touches; stops the deploy if any fail
 touch dist/.nojekyll
 url=$(git remote get-url origin) sha=$(git rev-parse --short HEAD) name=$(git config user.name) mail=$(git config user.email)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
