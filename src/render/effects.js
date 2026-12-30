@@ -92,6 +92,9 @@ export function buildEffects(env, quality, worldTex, res) {
     vertexShader: `${ENV} attribute vec4 aG,aK; varying vec2 vQ; varying vec3 vK; void main(){ vQ=position.xy; float d=distance(aG.xyz,uCam); vK=aK.rgb*aK.w*exp(-d*uSigma*.12)*mix(.22,1.,smoothstep(60.,700.,d)); vec4 m=viewMatrix*vec4(aG.xyz,1.); m.xy+=position.xy*max(aG.w,.011*d)*step(.001,aK.w); m.xyz*=1.-min(12./d,.5); gl_Position=projectionMatrix*m; }`,
     fragmentShader: 'varying vec2 vQ; varying vec3 vK; void main(){ float r=dot(vQ,vQ); if(r>1.) discard; float f=1.-r; gl_FragColor=vec4(vK*(exp(-r*70.)*9.+exp(-r*14.)*.9+exp(-r*3.5)*.16*f)+vec3(1.)*max(vK.r,vK.b)*exp(-r*220.)*5.,0.); }' }));
   lights.frustumCulled = false; lights.renderOrder = 6;
+  // The same lights again where only sky is behind them. Drawn after the clouds, or the whole cloud would fog them out.
+  const lm2 = lights.material.clone(); lm2.uniforms = { ...env, uWorld: U.uWorld, uRes2: res }; lm2.fragmentShader = lm2.fragmentShader.replace('void main(){', 'uniform sampler2D uWorld; uniform vec2 uRes2; void main(){ if(texture2D(uWorld,gl_FragCoord.xy/uRes2).a<50000.) discard; ');
+  const skyLights = new THREE.Mesh(lg, lm2); skyLights.frustumCulled = false; skyLights.renderOrder = 6; group.add(skyLights);
   const light = (x, y, z, size, c, i) => { if (ln >= NL) return; lg.attributes.aG.array.set([x, y, z, size], ln * 4); lg.attributes.aK.array.set([c[0], c[1], c[2], i], ln * 4); ln++; };
 
   const off = uOff.value;

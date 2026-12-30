@@ -1,0 +1,60 @@
+{
+ "pdust": {
+  "dust-run-phone.jpg": {
+   "softwareMsPerFrame": 1134,
+   "calls": 255,
+   "tris": 543465,
+   "hull": 100,
+   "y": 350,
+   "phase": "in"
+  }
+ },
+ "pderecho": {
+  "derecho-hunt-phone.jpg": {
+   "softwareMsPerFrame": 1237,
+   "calls": 244,
+   "tris": 574826,
+   "hull": 100,
+   "y": 180,
+   "phase": "in"
+  }
+ },
+ "dust": {
+  "dust-city-laptop.jpg": {
+   "softwareMsPerFrame": 4292,
+   "calls": 288,
+   "tris": 664180,
+   "hull": 100,
+   "y": 420,
+   "phase": "in"
+  },
+  "dust-inside-laptop.jpg": {
+   "softwareMsPerFrame": 11396,
+   "calls": 206,
+   "tris": 433854,
+   "hull": 93,
+   "y": 255,
+   "phase": "in"
+  }
+ },
+ "blizzard": {
+  "blizzard-white-laptop.jpg": {
+   "softwareMsPerFrame": 3495,
+   "calls": 304,
+   "tris": 759576,
+   "hull": 93,
+   "y": 260,
+   "phase": "in"
+  }
+ },
+ "pblizzard": {
+  "blizzard-heli-phone.jpg": {
+   "softwareMsPerFrame": 1256,
+   "calls": 282,
+   "tris": 753090,
+   "hull": 100,
+   "y": 182,
+   "phase": "in"
+  }
+ }
+}

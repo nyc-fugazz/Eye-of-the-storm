@@ -12,5 +12,7 @@ import surge from './surge.js';
 import mayday from './mayday.js';
 import intercept from './intercept.js';
 import escort from './escort.js';
-export const MISSIONS = [intercept, escort, core, surge, mayday];
+import skim from './skim.js';
+import strikes from './strikes.js';
+export const MISSIONS = [intercept, skim, strikes, escort, core, surge, mayday];
 export const missionsFor = (storm) => MISSIONS.filter((j) => j.fits(storm));

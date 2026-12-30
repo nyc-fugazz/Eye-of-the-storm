@@ -1,7 +1,7 @@
 # Design log
 
 ## Where we are
-Two full storms (hurricane, tornado) and four mission types, playable on phone and laptop. PROGRESS.md has the running log and the exact next step.
+All five storms and seven mission types, playable on phone and laptop. PROGRESS.md has the running log and the exact next step.
 
 ## Decided
 | # | Decision | Why |
@@ -44,6 +44,12 @@ Two full storms (hurricane, tornado) and four mission types, playable on phone a
 | Hurricane eye is 1.75 km across, far smaller than life | Keeps a run near three minutes |
 | Failure is "Signal lost" and static, never a shown crash | Tone, and hard rule 1 |
 | Dust storm will be built, stylised for New York | It is in the owner's build order, which settles the earlier pushback |
+| Blizzard adds icing: ice builds on the wings, frosts the lens and drags the plane down. A burst of boost shakes it off | A new reason to use the one button, and it needs no explaining |
+| **Lead them out**: find a lost rescue helicopter in the whiteout and lead it to a pad on Governors Island. It loses you if you run ahead | A mission about flying gently, the opposite of the others |
+| **Skim the wall**: run the face of the dust wall, close enough to scan, without being swallowed | The best view in the game is also the job |
+| **Strike hunter**: charge glows blue before each strike; be close when it goes, not under it | Turns lightning from decoration into the target |
+| No Mayday in the dust storm | Once the wall lands nobody can see the crews. It was luck, not skill |
+| Dust wall is about a mile high, and the derecho fires far more lightning than life | Spectacle first. The shapes follow real photos |
 | Every deploy must pass the flight tests and an emulated-touch run | Milestone 1 shipped with dead phone steering: a menu tap never released the joystick. Fixed the same night |
 
 ## Proposed, not decided

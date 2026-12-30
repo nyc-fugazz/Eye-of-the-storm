@@ -124,7 +124,7 @@ export class Pipeline {
         float n=texture(uNoise3,q/vec3(2700.,2100.,2700.)).r;
         float cov=sc.y*mix(1.35,.4,wa)*mix(.75,1.4,smoothstep(.35,1.,h));
         float d=smoothstep(0.,.035,h)*(1.-smoothstep(.82,1.,h))*clamp((n-cov)/(1.-cov),0.,1.);
-        if(fine&&d>0.){ vec2 e=texture(uNoise3,q/vec3(520.,430.,520.)+vec3(0.,-uTime*.006,0.)).rg; float er=(1.-e.g)*.42+(1.-e.r)*.2; d=clamp((d-er*(1.-d)*.75)/(1.-er*.6),0.,1.); }
+        if(fine&&d>0.){ vec2 e=texture(uNoise3,q/vec3(520.,430.,520.)+vec3(0.,-uTime*.006,0.)).rg; float er=((1.-e.g)*.42+(1.-e.r)*.2)*(1.-clamp(-sc.y*1.6,0.,1.)); /* solid masses are never eaten through */ d=clamp((d-er*(1.-d)*.75)/(1.-er*.6),0.,1.); }
         return d*sc.x;
       }
       vec3 flashIn(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<3;i++){ if(uFlash[i].w<=.002) continue; float r=distance(p,uFlash[i].xyz)/uFlashReach[i]; s+=uFlashCol[i]*uFlash[i].w*(5.*exp(-r/420.)+1.1*exp(-r/1700.)); } return s; }
@@ -145,10 +145,13 @@ export class Pipeline {
         c1=min(c1,maxD); float exit=c1, entry=c0; bool above=ro.y>LO;
         c0=max(c0,stormSkip(ro,rd)); c1=min(c1,c0+RANGE); bool hasC=c1>c0;
         float f0=above?(rd.y<0.?max(exit,0.):0.):0., f1=above?(rd.y<0.?maxD:0.):min(exit>entry?entry:maxD,maxD);
-        vec3 hz=haze(rd); float sunA=max(dot(rd,normalize(uSun)),0.);
+        float murk=clamp(stormHaze(ro)-.8,0.,3.); vec3 hz=haze(rd), air=hz*mix(.8,.95,min(murk,1.))+flashIn(ro)*.4*min(murk,1.); float sunA=max(dot(rd,normalize(uSun)),0.);
         vec2 fu=vec2(1e9,-1e9);
         #ifdef FUNNEL
         fu=cyl(ro,rd,uCore.xy,FUNNEL); fu.x=max(fu.x,0.); fu.y=min(fu.y,maxD); if(rd.y>0.) fu.y=min(fu.y,(CB+260.-ro.y)/rd.y); if(rd.y<0.&&ro.y>CB+260.) fu.x=max(fu.x,(CB+260.-ro.y)/rd.y);
+        #endif
+        #ifdef WALL
+        f0=0.; f1=hasC?min(c0,maxD):maxD; above=false; // a wall that stands on the ground: clear air first, then the wall
         #endif
         for(int seg=0;seg<2;seg++){
           bool doCloud=(seg==0)==above;
@@ -173,10 +176,20 @@ export class Pipeline {
                 L+=uClear*vec3(.10,.15,.22)*exp(-up*1.4)*(.25+.75*smoothstep(.0,.5,h));
                 L+=vec3(1.,.55,.27)*cityGlow(p.xz)*.055*exp(-h*18.)*(1.-uDark*.9);
                 L+=flashIn(p)*(.45+.55*exp(-d*2.));
-                L=mix(hz*.8,L,exp(-(t-c0)*uSigma*(.55-.4*uClear)));
+                #ifdef DUST
+                L=(max(L+uSunCol*uClear*exp(-side*1.1-up*.35)*.42,uHazeWarm*(.26+.5*uClear)))*DUST*(.55+.45*exp(-up*.5));
+                vec3 bp=p-vec3(uFront.x,0.,uFront.y)*uTime*9.; L*=mix(.55,1.3,texture(uNoise3,bp/vec3(1100.,820.,1100.)).g); L*=mix(1.,.5+texture(uNoise3,bp/vec3(310.,190.,310.)).g,smoothstep(1400.,300.,t)); L=mix(L,hz,1.-exp(-t*uSigma*.8));
+                #else
+                #ifdef SHADE
+                stormShade(p,d,L);
+                #endif
+                L=mix(air,L,exp(-(t-c0)*uSigma*AIR*(.55-.4*uClear)*(1.+murk)));
+                #endif
                 float a=1.-exp(-d*DEN*dt); S+=T*a*L; T*=1.-a; if(T<.015) break;
               }
             }
+            // whatever shows between the clouds still sits behind the same air
+            if(rd.y>0.){ float k=exp(-min(len,7000.)*uSigma*AIR*(.55-.4*uClear)*murk); S+=T*(1.-k)*air; T*=k; }
           } else {
             float len=f1-f0; if(len<=0.) continue; float pt=0.;
             for(int i=0;i<HAZE_STEPS;i++){
@@ -199,7 +212,7 @@ export class Pipeline {
         if(T>.02) march(ro,rd,j,fu,S,T);
         #endif
         if(!(S.r+S.g+S.b+T<1e4)) { S=vec3(0.); T=1.; } gl_FragColor=vec4(S,T);
-      }`, { defines: { CLOUD_STEPS: quality.cloudSteps, HAZE_STEPS: quality.hazeSteps, RANGE: f(storm.cloudRange ?? 6500), ...(storm.funnel ? { FUNNEL: f(storm.funnel), FUNNEL_STEPS: quality.funnelSteps } : {}), ...(storm.tint ? { TINT: `vec3(${storm.tint.map(f)})` } : {}) } });
+      }`, { defines: { CLOUD_STEPS: quality.cloudSteps, HAZE_STEPS: quality.hazeSteps, RANGE: f(storm.cloudRange ?? 6500), ...(storm.funnel ? { FUNNEL: f(storm.funnel), FUNNEL_STEPS: quality.funnelSteps } : {}), AIR: f(storm.cloudAir ?? 1), ...(storm.shade ? { SHADE: 1 } : {}), ...(storm.wallMode ? { WALL: 1 } : {}), ...(storm.dustTint ? { DUST: `vec3(${storm.dustTint.map(f)})` } : {}), ...(storm.tint ? { TINT: `vec3(${storm.tint.map(f)})` } : {}) } });
     this.frame = 0;
   }
 

@@ -2,4 +2,6 @@
 import hurricane from './hurricane.js';
 import tornado from './tornado.js';
 import blizzard from './blizzard.js';
-export const STORMS = [hurricane, tornado, blizzard];
+import dust from './dust.js';
+import derecho from './derecho.js';
+export const STORMS = [hurricane, tornado, blizzard, dust, derecho];

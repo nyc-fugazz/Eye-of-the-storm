@@ -25,6 +25,7 @@ export function createEnv(noise, city) {
     uCore: { value: new THREE.Vector4() },                 // x, z, spin angle, spare
     uDmg: { value: new THREE.Vector4(0, 0, 2100, 8800) },  // citywide, near-plane boost, inner radius, outer radius
     uTrail: { value: Array.from({ length: 10 }, () => new THREE.Vector2()) }, uTrailN: { value: 0 }, // where a moving storm has been
+    uFront: { value: new THREE.Vector4() },                // line storms: direction of travel xz, how far along it, on
     uDark: { value: 0 },                                   // how far the blackout has spread
     uWave: { value: new THREE.Vector4(1, 0, 0, 0) },       // amplitude, surge height, spare, spare
     uBore: { value: new THREE.Vector4(9e4, 0, 160, 0) },   // z, height, width, surge behind it
@@ -39,7 +40,7 @@ export const ENV = /* glsl */`
 uniform float uTime, uSigma, uClear, uDark, uSnow;
 uniform vec3 uCam, uPlane, uSun, uSunCol, uHazeCold, uHazeWarm, uZenith, uCloudLight, uFlashReach;
 uniform vec3 uFlashCol[3];
-uniform vec4 uFlash[3], uCore, uDmg, uGlowRect, uShoreRect, uWave, uBore;
+uniform vec4 uFlash[3], uCore, uDmg, uGlowRect, uShoreRect, uWave, uBore, uFront;
 uniform vec2 uWind, uScroll, uTrail[10]; uniform int uTrailN;
 uniform sampler2D uNoise2, uGlow, uShore;
 float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -68,7 +69,7 @@ vec3 flashOn(vec3 p, vec3 n){
 }
 float cityGlow(vec2 xz){ return texture2D(uGlow,(xz-uGlowRect.xy)/uGlowRect.zw).r; }
 // Distance to the storm core, or to anywhere a moving storm has already been.
-float coreDist(vec2 p){ float d=distance(p,uCore.xy); for(int i=1;i<10;i++){ if(i>=uTrailN) break; vec2 a=uTrail[i-1], b=uTrail[i]-a, q=p-a; d=min(d,length(q-b*clamp(dot(q,b)/max(dot(b,b),1.),0.,1.))); } return d; }
+float coreDist(vec2 p){ if(uFront.w>.5) return max(dot(p,uFront.xy)-uFront.z,0.); float d=distance(p,uCore.xy); for(int i=1;i<10;i++){ if(i>=uTrailN) break; vec2 a=uTrail[i-1], b=uTrail[i]-a, q=p-a; d=min(d,length(q-b*clamp(dot(q,b)/max(dot(b,b),1.),0.,1.))); } return d; }
 // 0 = untouched, 1 = wrecked. Worse toward the core, and worse close to the plane so you see it happen.
 float dmgAt(vec2 xz){
   float r=coreDist(xz);

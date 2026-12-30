@@ -56,6 +56,11 @@ export class Lightning {
     Object.assign(f, { age: 0, pos: p, power: (isBolt ? 1.5 : 1) * (.7 + Math.random() * .7), bolt: isBolt, strokes: [0, .07 + Math.random() * .06, .19 + Math.random() * .12, .36 + Math.random() * .2].slice(0, 2 + Math.floor(Math.random() * 3)) });
     this.onStrike?.(p.distanceTo(cam), isBolt);
   }
+  /** A bolt between two exact points, for missions. */
+  hit(from, to) {
+    const k = this.slot, f = this.flashes[k]; this.slot ^= 1; this.bolt(from, to); this.boltSlot = k; const p = from.clone().lerp(to, .55);
+    Object.assign(f, { age: 0, pos: p, power: 2.1, bolt: true, strokes: [0, .08, .2, .37, .5] }); this.onStrike?.(p.distanceTo(this.env.uCam.value), true); this.next = Math.max(this.next, .9);
+  }
   update(dt, cam, fwd) {
     this.next -= dt;
     if (this.next <= 0) { const [a, b] = this.storm.lightning.every; this.next = (a + Math.random() * (b - a)) / Math.max(this.scale, .05); this.strike(cam, fwd); }

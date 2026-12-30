@@ -17,6 +17,12 @@ first: { m: 'intercept', rel: [3000, 2.7], y: 230, t: 20 }, river: { m: 'interce
   blizzard: {
     river: { m: 'core', x: -550, y: 190, z: 4600, h: .08, t: 20 }, white: { m: 'core', x: 200, y: 260, z: 900, h: .15, t: 60, js: 'g.mission.ice=.85; g.boltAt=1' }, heli: { m: 'escort', x: 1000, y: 180, z: -2300, h: 2.98, t: 60, n: 60, js: 'const h=g.mission.h; h.x=1060; h.z=-2180; h.y=186; h.a=2.98; h.vz=88; h.vx=14; g.mission.got=true' }, midtown: { m: 'core', x: 1500, y: 430, z: 3300, h: .15, t: 40 }, pad: { m: 'escort', x: -900, y: 150, z: 5700, h: 2.9, t: 180, n: 60, js: 'const h=g.mission.h; h.x=-900; h.z=5850; h.y=150; h.a=2.9; h.vz=85; h.vx=20; g.mission.got=true' }, ice: { m: 'mayday', x: -1150, y: 60, z: 5600, h: .1, t: 30 },
   },
+  dust: {
+    face: { m: 'skim', x: -1500, y: 330, z: 5000, h: -.75, t: 12, n: 40 }, run: { m: 'skim', x: -620, y: 340, z: 1700, h: .22, t: 52, n: 60 }, city: { m: 'core', x: 1700, y: 420, z: 2300, h: -1.0, t: 60, n: 30 }, inside: { m: 'core', x: -900, y: 260, z: 1200, h: -1.2, t: 75, n: 40 }, eats: { m: 'mayday', x: 200, y: 160, z: -900, h: -2.6, t: 85, n: 30 },
+  },
+  derecho: {
+    shelf: { m: 'strikes', x: -1000, y: 200, z: 6900, h: -.55, t: 45, n: 40, js: 'g.boltAt=1' }, under: { m: 'core', x: -900, y: 210, z: 4600, h: -.75, t: 95, n: 30 }, hunt: { m: 'strikes', x: -700, y: 180, z: 3600, h: .1, t: 60, n: 60, js: 'g.mission.q={x:-560,z:2700,t:8,life:12,y:640}' }, behind: { m: 'core', x: 300, y: 330, z: 3300, h: .5, t: 150, n: 30, js: 'g.boltAt=2' }, city: { m: 'core', x: 2100, y: 460, z: 3400, h: -.9, t: 95, n: 30 },
+  },
 };
 export { SCENES };
 const storms = plain[0] ? [plain[0]] : Object.keys(SCENES), only = plain[1]?.split(',');

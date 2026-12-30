@@ -22,7 +22,14 @@ Frame rates in `reviews/` come from a software renderer in the build machine. Th
 - Scores (own judgement): realism 7.5, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device.
 - Looks fake: mid-distance facades and streets, New Jersey low-rise, far horizon edge of the water behind the city.
 
+### 30 Dec 2026, milestone 3: blizzard, dust storm, derecho
+- All five storms fly, each with its own signature mission. Pack ice, icing, thundersnow, a rescue helicopter with a searchlight, a mile-high dust wall, a layered shelf cloud, charge columns before strikes.
+- Fixed: flares and strobes vanished when only sky was behind them; far cloud showed through thick snow as dark "mountains"; dust shadows went black.
+- Bot results, skilled then hands-off: blizzard escort B / D, core A / D, mayday S / D; dust skim S / D, core B / D; derecho strikes S / D, core A / D, mayday B / D.
+- Scores (own judgement): realism 8, storm drama 9, ease of flying 7 (untested on a real thumb), performance unknown on device. Phone scenes draw 540k to 750k triangles in these storms.
+- Looks fake: buildings up close and in the middle distance, plain streets, dust interior still a bit flat.
+
 ## Next
-1. Blizzard, with its own mission (lead a lost rescue helicopter out of the whiteout).
-2. Dust storm, then derecho (shelf cloud), each with review scenes; the wind safety test picks them up by id.
-3. Polish loop: facades and streets, automatic replay clip, phone triangle count.
+1. City realism: facades, rooftops and streets. It is now the weakest thing on screen in every storm.
+2. Phone performance: cut triangles and cloud cost before anything else is added.
+3. Automatic replay clip after a run; radio lines that overlap in the short core missions.

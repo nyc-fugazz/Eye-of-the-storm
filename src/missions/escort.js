@@ -3,7 +3,7 @@ import { buildHeli } from '../render/heli.js';
 const PAD = { x: -640, z: 7120 }, LIMIT = 260, KEEP = 520;
 export default {
   id: 'escort', name: 'Lead them out', line: 'A rescue helicopter is lost in the whiteout. Find it and lead it home.',
-  fits: (s) => s.precip === 'snow' || s.precip === 'dust',
+  fits: (s) => s.precip === 'snow',
   start(m) {
     m.heli ??= buildHeli(m.fx); const lane = m.lane = m.sea.channel(9000, -7000, -800); Object.assign(m, { left: LIMIT, got: false, lost: 0, close: 0, tot: 0, safe: 1, h: { x: lane(-3300) + 60, y: 175, z: -3300, vx: 0, vy: 0, vz: 0, a: 0, bank: 0, pitch: 0 } });
     return { x: lane(1500), y: 210, z: 1500, heading: .3 };
